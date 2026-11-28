@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import {
   T, UNAME, unameFor, asNodename, SATA_WEAR, WEAR_USED, target as q, stat, ts, bargauge, table,
   mergeTransforms, colOverride, colorCell, colorText, row, text, variable, dashboard, REBOOT_ANNOTATION,
+  logs, LOKI, LOKI_VAR,
 } from './lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -160,6 +161,14 @@ const DISK_VARS = [
   variable('device', 'Disk', 'label_values(smartctl_device{node=~"$node"}, device)'),
 ];
 const sel = 'node=~"$node",device=~"$device"';
+// Seconds since the most recent SMART self-test (ATA log or NVMe log).
+const LAST_TEST_HOURS = `max by (node, device) (smartctl_extended_value{section="ata_smart_self_test_log",field="extended.table[0].lifetime_hours",${sel}} or smartctl_extended_value{section="nvme_self_test_log",field="table[0].power_on_hours",${sel}})`;
+const SINCE_TEST = `(max by (node, device) (smartctl_device_power_on_seconds{${sel}}) / 3600 - on (node, device) ${LAST_TEST_HOURS}) * 3600`;
+// One row per self-test log entry: label "entry" is the log index (0 = newest).
+const ataEntry = (field) => `max by (node, device, entry) (label_replace(smartctl_extended_value{section="ata_smart_self_test_log",field=~"extended.table.[0-9]+..${field}",${sel}}, "entry", "$1", "field", "extended.table.([0-9]+)..${field}"))`;
+const nvmeEntry = (field) => `max by (node, device, entry) (label_replace(smartctl_extended_value{section="nvme_self_test_log",field=~"table.[0-9]+..${field}",${sel}}, "entry", "$1", "field", "table.([0-9]+)..${field}"))`;
+const hoursAgo = (entryExpr) => `(max by (node, device) (smartctl_device_power_on_seconds{${sel}}) / 3600 - on (node, device) group_right () ${entryExpr}) * 3600`;
+const TEST_TYPE = [{ type: 'value', options: { 0: { text: 'Offline', index: 3 }, 1: { text: 'Short', index: 0 }, 2: { text: 'Extended', index: 1 }, 3: { text: 'Conveyance', index: 2 } } }];
 const ssd = dashboard({
   uid: 'ssd-health',
   title: 'Homelab / SSD Health',
@@ -178,7 +187,7 @@ const ssd = dashboard({
       q(`max by (node, device) (smartctl_device_power_on_seconds{${sel}})`),
       q(`max by (node, device) (smartctl_device_power_cycle_count{${sel}})`),
       q(`max by (node, device) (smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count",${sel}}) or max by (node, device) (smartctl_extended_value{section="nvme_smart_health_information_log",field="unsafe_shutdowns",${sel}})`),
-      q(`max by (node, device) (smartctl_device_power_on_seconds{${sel},device!~"nvme.*"}) - on (node, device) max by (node, device) (smartctl_extended_value{section="ata_smart_self_test_log",field="extended.table[0].lifetime_hours",${sel}}) * 3600`),
+      q(SINCE_TEST),
     ], {
       h: 6,
       transformations: mergeTransforms(
@@ -220,11 +229,50 @@ const ssd = dashboard({
       overrides: [colOverride('Normalized', { thresholds: { mode: 'absolute', steps: [{ color: 'red', value: null }, { color: 'orange', value: 20 }, { color: 'green', value: 50 }] }, 'custom.cellOptions': colorText })],
       sortBy: [{ displayName: 'Host', desc: false }],
     }),
-    row('Self-tests, link and collection'),
-    stat('Last self-test', [q(`smartctl_extended_value{section="ata_smart_data",field="self_test.status.passed",${sel}}`, '{{node}}')], { mappings: [{ type: 'value', options: { 0: { text: 'FAILED', color: 'red' }, 1: { text: 'Passed', color: 'green' } } }], colorMode: 'background', w: 6, textMode: 'value_and_name' }),
-    stat('SATA link speed', [q(`smartctl_device_interface_speed{speed_type="current",${sel}}`, '{{node}} {{device}}')], { unit: 'bps', w: 6, textMode: 'value_and_name' }),
-    stat('Report age', [q(`time() - smartctl_extended_collection_timestamp_seconds{${sel}}`, '{{node}}')], { unit: 's', w: 6, textMode: 'value_and_name', thresholds: { mode: 'absolute', steps: [{ color: 'green', value: null }, { color: 'orange', value: 900 }] }, desc: 'How old the cached smartctl -x report is.' }),
-    stat('Total written (NVMe)', [q(`smartctl_device_bytes_written{${sel}}`, '{{node}}')], { unit: 'decbytes', w: 6, textMode: 'value_and_name' }),
+    row('Self-tests (a short test runs weekly)'),
+    ts('Time since last self-test', [q(SINCE_TEST, '{{node}} {{device}}')], { unit: 's', w: 16, h: 8, thresholds: { mode: 'absolute', steps: [{ color: 'green', value: null }, { color: 'red', value: 10 * 86400 }] }, thresholdLines: true, fill: 0, desc: 'Drops to zero each time a test completes; a steady climb past 10 days means tests stopped running.' }),
+    stat('Last self-test result', [
+      q(`smartctl_extended_value{section="ata_smart_data",field="self_test.status.passed",${sel}}`, '{{node}} {{device}}'),
+      q(`(smartctl_extended_value{section="nvme_self_test_log",field="table[0].self_test_result.value",${sel}} < bool 5) + (smartctl_extended_value{section="nvme_self_test_log",field="table[0].self_test_result.value",${sel}} > bool 7)`, '{{node}} {{device}}'),
+    ], { w: 8, h: 8, textMode: 'value_and_name', colorMode: 'background', mappings: [{ type: 'value', options: { 0: { text: 'FAILED', color: 'red' }, 1: { text: 'Passed', color: 'green' } } }], desc: 'NVMe tests aborted by a reset or command are not counted as failures.' }),
+    table('SATA self-test log', [
+      q(ataEntry('type.value')),
+      q(ataEntry('status.passed')),
+      q(ataEntry('lifetime_hours')),
+      q(hoursAgo(ataEntry('lifetime_hours'))),
+    ], {
+      w: 12, h: 9,
+      transformations: mergeTransforms({ node: 'Host', device: 'Disk', entry: '#', 'Value #A': 'Type', 'Value #B': 'Result', 'Value #C': 'At power-on hour', 'Value #D': 'When' }),
+      overrides: [
+        colOverride('Type', { mappings: TEST_TYPE }),
+        colOverride('Result', { 'custom.cellOptions': colorText, mappings: [{ type: 'value', options: { 0: { text: 'FAILED', color: 'red' }, 1: { text: 'Passed', color: 'green' } } }] }),
+        colOverride('When', { unit: 'dtdurations', decimals: 0 }),
+      ],
+      sortBy: [{ displayName: 'At power-on hour', desc: true }],
+      desc: 'Entry 0 is the newest. "When" is drive power-on time since the test, close to wall-clock time for always-on hosts.',
+    }),
+    table('NVMe self-test log', [
+      q(nvmeEntry('self_test_code.value')),
+      q(nvmeEntry('self_test_result.value')),
+      q(nvmeEntry('power_on_hours')),
+      q(hoursAgo(nvmeEntry('power_on_hours'))),
+    ], {
+      w: 12, h: 9,
+      transformations: mergeTransforms({ node: 'Host', device: 'Disk', entry: '#', 'Value #A': 'Type', 'Value #B': 'Result', 'Value #C': 'At power-on hour', 'Value #D': 'When' }),
+      overrides: [
+        colOverride('Type', { mappings: TEST_TYPE }),
+        colOverride('Result', { 'custom.cellOptions': colorText, mappings: [{ type: 'value', options: {
+          0: { text: 'Passed', color: 'green', index: 0 }, 1: { text: 'Aborted (command)', color: 'text', index: 1 }, 2: { text: 'Aborted (reset)', color: 'text', index: 2 },
+          3: { text: 'Aborted (namespace removed)', color: 'text', index: 3 }, 4: { text: 'Aborted (format)', color: 'text', index: 4 }, 5: { text: 'FAILED (fatal error)', color: 'red', index: 5 },
+          6: { text: 'FAILED (segment)', color: 'red', index: 6 }, 7: { text: 'FAILED (segments)', color: 'red', index: 7 }, 8: { text: 'Aborted (unknown)', color: 'text', index: 8 } } }] }),
+        colOverride('When', { unit: 'dtdurations', decimals: 0 }),
+      ],
+      sortBy: [{ displayName: 'At power-on hour', desc: true }],
+    }),
+    row('Link and collection'),
+    stat('SATA link speed', [q(`smartctl_device_interface_speed{speed_type="current",${sel}}`, '{{node}} {{device}}')], { unit: 'bps', w: 8, textMode: 'value_and_name' }),
+    stat('Report age', [q(`time() - smartctl_extended_collection_timestamp_seconds{${sel}}`, '{{node}}')], { unit: 's', w: 8, textMode: 'value_and_name', thresholds: { mode: 'absolute', steps: [{ color: 'green', value: null }, { color: 'orange', value: 900 }] }, desc: 'How old the cached smartctl -x report is.' }),
+    stat('Total written (NVMe)', [q(`smartctl_device_bytes_written{${sel}}`, '{{node}}')], { unit: 'decbytes', w: 8, textMode: 'value_and_name' }),
   ],
 });
 
@@ -416,6 +464,43 @@ const monitoring = dashboard({
   ],
 });
 
+// --------------------------------------------------------------------- Logs
+// Pod logs shipped by Alloy to Loki. Error matching covers logfmt/JSON level
+// fields and common words, so it is a heuristic, not an exact count.
+const ERR = '|~ `(?i)(level=(error|fatal|crit)|"level":"(error|fatal|crit)"|\b(error|panic|fatal|exception|traceback)\b)`';
+const LSEL = '{namespace=~"$namespace", app=~"$app"}';
+const lokiVar = (name, label, query, o = {}) => ({
+  name, label, type: 'query', datasource: LOKI, query, definition: query,
+  multi: true, includeAll: true, allValue: '.*', current: { text: 'All', value: '$__all' }, refresh: 2, sort: 1, ...o,
+});
+const lq = (expr, legend = '', instant = false) => ({ expr, legendFormat: legend, queryType: instant ? 'instant' : 'range', editorMode: 'code' });
+const logsDash = dashboard({
+  uid: 'logs',
+  title: 'Homelab / Logs',
+  description: 'Pod log volume and errors from Loki: which namespaces and pods are noisy or failing, with a searchable log view.',
+  tags: ['logs'],
+  vars: [
+    LOKI_VAR,
+    lokiVar('namespace', 'Namespace', 'label_values(namespace)', { allValue: '.+' }),
+    lokiVar('app', 'App', 'label_values({namespace=~"$namespace"}, app)', { allValue: '.*' }),
+    { name: 'search', label: 'Search text', type: 'textbox', query: '', current: { text: '', value: '' } },
+  ],
+  time: 'now-6h',
+  panels: [
+    row('Volume'),
+    ts('Log lines by namespace', [lq(`sum by (namespace) (count_over_time({namespace=~"$namespace"} [$__interval]))`, '{{namespace}}')], { ds: LOKI, bars: true, stack: true, fill: 80, w: 12, legend: 'list', calcs: [], desc: 'A sudden jump usually means something is crash-looping or stuck retrying.' }),
+    ts('Log bytes by namespace', [lq(`sum by (namespace) (bytes_over_time({namespace=~"$namespace"} [$__interval]))`, '{{namespace}}')], { ds: LOKI, unit: 'decbytes', bars: true, stack: true, fill: 80, w: 12, legend: 'list', calcs: [], desc: 'Loki accepts 8 MB/s with a 16 MB burst; above that it drops lines.' }),
+    bargauge('Noisiest pods in range', [lq(`topk(15, sum by (namespace, pod) (count_over_time(${LSEL} [$__range])))`, '{{namespace}}/{{pod}}', true)], { ds: LOKI, w: 12, h: 10, thresholds: { mode: 'absolute', steps: [{ color: 'blue', value: null }] }, decimals: 0 }),
+    bargauge('Most error lines by pod in range', [lq(`topk(15, sum by (namespace, pod) (count_over_time(${LSEL} ${ERR} [$__range])))`, '{{namespace}}/{{pod}}', true)], { ds: LOKI, w: 12, h: 10, thresholds: { mode: 'absolute', steps: [{ color: 'orange', value: null }] }, decimals: 0, noValue: 'No errors' }),
+    row('Errors'),
+    ts('Error lines by namespace', [lq(`sum by (namespace) (count_over_time(${LSEL} ${ERR} [$__interval]))`, '{{namespace}}')], { ds: LOKI, bars: true, stack: true, fill: 80, w: 12, legend: 'list', calcs: [] }),
+    ts('Lines by level label', [lq(`sum by (level) (count_over_time({namespace=~"$namespace", app=~"$app", level=~".+"} [$__interval]))`, '{{level}}')], { ds: LOKI, bars: true, stack: true, fill: 80, w: 12, legend: 'list', calcs: [], desc: 'Only JSON logs carry a level label (Alloy extracts it).' }),
+    logs('Error lines', `${LSEL} |~ "(?i)$search" ${ERR}`, { h: 12 }),
+    row('Search'),
+    logs('Logs (namespace, app and search filters apply)', `${LSEL} |~ "(?i)$search"`, { h: 16 }),
+  ],
+});
+
 for (const [path, dash] of [
   ['Infra/homelab-overview.json', overview],
   ['Infra/hardware-thermals.json', hardware],
@@ -424,6 +509,7 @@ for (const [path, dash] of [
   ['Infra/prometheus-health.json', monitoring],
   ['Storage/storage-backups.json', storage],
   ['Applications/databases.json', databases],
+  ['Applications/logs.json', logsDash],
 ]) {
   writeFileSync(join(ROOT, path), JSON.stringify(dash, null, 2) + '\n');
   console.log(`wrote ${path} (${dash.panels.filter((p) => p.type !== 'row').length} panels)`);

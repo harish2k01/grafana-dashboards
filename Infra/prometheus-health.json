@@ -74,6 +74,14 @@
       "targetBlank": false,
       "includeVars": false,
       "keepTime": true
+    },
+    {
+      "title": "Logs",
+      "url": "/d/logs",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
     }
   ],
   "annotations": {

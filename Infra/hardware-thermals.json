@@ -68,6 +68,14 @@
       "keepTime": true
     },
     {
+      "title": "Logs",
+      "url": "/d/logs",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
       "title": "Monitoring Stack",
       "url": "/d/prometheus-health",
       "type": "link",

@@ -25,6 +25,7 @@ deployment logic are kept outside this repository.
 |   |-- argocd.json
 |   |-- cert-manager.json
 |   |-- databases.json            (generated)
+|   |-- logs.json                 (generated)
 |   |-- qbittorrent.json
 |   |-- uptime-kuma.json
 |   `-- workload-reliability.json
@@ -59,7 +60,8 @@ All link to each other from the dashboard header.
   unclean power losses, NIC speed and flaps, pressure stalls, and the Pi.
 - `Infra/ssd-health.json` - per-disk identity, SMART status, endurance used,
   host writes per day, temperature, error counters, SATA attributes against
-  their thresholds, self-test results and report age.
+  their thresholds, the SATA and NVMe self-test logs (a short test runs
+  weekly), time since the last test, and report age.
 - `Storage/storage-backups.json` - Longhorn volumes and disks, PVC space and
   inodes, NFS traffic to TrueNAS, CronJob last success, Velero and
   CloudNativePG backups.
@@ -68,6 +70,9 @@ All link to each other from the dashboard header.
 - `Applications/databases.json` - CloudNativePG clusters: size, connections,
   throughput, cache hit ratio, long transactions, transaction ID age, WAL and
   checkpoints.
+- `Applications/logs.json` - pod logs from Loki: volume and bytes by
+  namespace, noisiest pods, error lines by namespace and pod, and searchable
+  log views filtered by namespace, app and text.
 - `Infra/prometheus-health.json` - the monitoring itself: alert delivery,
   Robusta, Prometheus memory, series, retention and rule failures, targets
   down, and the Loki/Alloy log pipeline.
@@ -106,7 +111,7 @@ for ConfigMap-based dashboard provisioning.
 
 ### Generated dashboards
 
-The seven generated dashboards are written by `scripts/build-dashboards.mjs`
+The eight generated dashboards are written by `scripts/build-dashboards.mjs`
 (helpers in `scripts/lib.mjs`). Edit the script, then regenerate:
 
 ```powershell
