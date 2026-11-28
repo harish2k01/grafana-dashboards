@@ -2,6 +2,7 @@
 // Panels are laid out left-to-right in a 24-column grid; a row() starts a new line.
 
 export const DS = { type: 'prometheus', uid: '${datasource}' };
+export const LOKI = { type: 'loki', uid: '${loki}' };
 
 // Map node-exporter's instance (IP:port) to the host name.
 export const UNAME = 'on (instance) group_left (nodename) node_uname_info';
@@ -43,7 +44,7 @@ function base(type, title, targets, o) {
     type,
     title,
     description: o.desc || '',
-    datasource: DS,
+    datasource: o.ds || DS,
     gridPos: { w: o.w || 6, h: o.h || 8 },
     targets,
     fieldConfig: {
@@ -145,6 +146,19 @@ export const colOverride = (name, props) => ({
 export const colorCell = { type: 'color-background', mode: 'basic' };
 export const colorText = { type: 'color-text' };
 
+export function logs(title, expr, o = {}) {
+  return {
+    type: 'logs', title, description: o.desc || '', datasource: LOKI,
+    gridPos: { w: o.w || 24, h: o.h || 14 },
+    targets: [{ refId: 'A', expr, queryType: 'range', editorMode: 'code' }],
+    options: { showTime: true, wrapLogMessage: true, prettifyLogMessage: false, enableLogDetails: true, dedupStrategy: 'none', sortOrder: 'Descending' },
+  };
+}
+
+export const LOKI_VAR = {
+  name: 'loki', label: 'Loki', type: 'datasource', query: 'loki', current: {}, refresh: 1,
+};
+
 export const row = (title) => ({ type: 'row', title, collapsed: false, panels: [], gridPos: { w: 24, h: 1 } });
 export const text = (title, content, o = {}) => ({
   type: 'text', title, gridPos: { w: o.w || 24, h: o.h || 3 }, options: { mode: 'markdown', content },
@@ -171,6 +185,7 @@ export const LINKS = [
   ['Network & Edge', 'network-edge'],
   ['Databases', 'databases'],
   ['Workload Reliability', 'workload-reliability'],
+  ['Logs', 'logs'],
   ['Monitoring Stack', 'prometheus-health'],
 ].map(([title, uid]) => ({ title, url: `/d/${uid}`, type: 'link', targetBlank: false, includeVars: false, keepTime: true }));
 
