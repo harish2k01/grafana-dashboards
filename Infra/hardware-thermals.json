@@ -1559,7 +1559,7 @@
     {
       "type": "stat",
       "title": "Link speed",
-      "description": "apollo is a VM and reports no speed.",
+      "description": "Negotiated Ethernet speed. Anything below 1 Gb/s usually means a bad cable or switch port. apollo is a VM and reports no speed; the Raspberry Pi 3 is a 100 Mb/s device and is left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1573,7 +1573,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "node_network_speed_bytes{device=~\"eno1|eth0\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}) > 0",
+          "expr": "node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}) > 0",
           "legendFormat": "{{nodename}}",
           "instant": true,
           "range": false,
@@ -1592,7 +1592,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "orange",
+                "color": "red",
                 "value": null
               },
               {
@@ -1608,7 +1608,7 @@
       },
       "transformations": [],
       "options": {
-        "colorMode": "value",
+        "colorMode": "background",
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "auto",
@@ -1627,8 +1627,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Throughput",
-      "description": "",
+      "title": "Link speed history",
+      "description": "Drops below the green line are renegotiations to 100 or 10 Mb/s.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1636,6 +1636,88 @@
       "gridPos": {
         "x": 6,
         "y": 46,
+        "w": 18,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (nodename) (node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) > 0",
+          "legendFormat": "{{nodename}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1000000000
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "line+area"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 22
+    },
+    {
+      "type": "timeseries",
+      "title": "Throughput",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 52,
         "w": 6,
         "h": 6
       },
@@ -1709,7 +1791,7 @@
         }
       },
       "links": [],
-      "id": 22
+      "id": 23
     },
     {
       "type": "timeseries",
@@ -1720,8 +1802,8 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 46,
+        "x": 6,
+        "y": 52,
         "w": 6,
         "h": 6
       },
@@ -1786,7 +1868,7 @@
         }
       },
       "links": [],
-      "id": 23
+      "id": 24
     },
     {
       "type": "timeseries",
@@ -1797,8 +1879,8 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 18,
-        "y": 46,
+        "x": 12,
+        "y": 52,
         "w": 6,
         "h": 6
       },
@@ -1863,7 +1945,7 @@
         }
       },
       "links": [],
-      "id": 24
+      "id": 25
     },
     {
       "type": "row",
@@ -1872,11 +1954,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 58,
         "w": 24,
         "h": 1
       },
-      "id": 25
+      "id": 26
     },
     {
       "type": "timeseries",
@@ -1888,7 +1970,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 59,
         "w": 8,
         "h": 8
       },
@@ -1956,7 +2038,7 @@
         }
       },
       "links": [],
-      "id": 26
+      "id": 27
     },
     {
       "type": "timeseries",
@@ -1968,7 +2050,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 53,
+        "y": 59,
         "w": 8,
         "h": 8
       },
@@ -2036,7 +2118,7 @@
         }
       },
       "links": [],
-      "id": 27
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -2048,7 +2130,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 53,
+        "y": 59,
         "w": 8,
         "h": 8
       },
@@ -2116,7 +2198,7 @@
         }
       },
       "links": [],
-      "id": 28
+      "id": 29
     },
     {
       "type": "row",
@@ -2125,11 +2207,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 61,
+        "y": 67,
         "w": 24,
         "h": 1
       },
-      "id": 29
+      "id": 30
     },
     {
       "type": "stat",
@@ -2141,7 +2223,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 62,
+        "y": 68,
         "w": 4,
         "h": 4
       },
@@ -2202,7 +2284,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 30
+      "id": 31
     },
     {
       "type": "stat",
@@ -2214,7 +2296,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 62,
+        "y": 68,
         "w": 4,
         "h": 4
       },
@@ -2275,7 +2357,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 31
+      "id": 32
     },
     {
       "type": "stat",
@@ -2287,7 +2369,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 62,
+        "y": 68,
         "w": 4,
         "h": 4
       },
@@ -2348,7 +2430,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 32
+      "id": 33
     },
     {
       "type": "stat",
@@ -2360,7 +2442,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 62,
+        "y": 68,
         "w": 4,
         "h": 4
       },
@@ -2427,7 +2509,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 33
+      "id": 34
     },
     {
       "type": "stat",
@@ -2439,7 +2521,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 62,
+        "y": 68,
         "w": 4,
         "h": 4
       },
@@ -2501,7 +2583,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 34
+      "id": 35
     },
     {
       "type": "stat",
@@ -2513,7 +2595,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 62,
+        "y": 68,
         "w": 4,
         "h": 4
       },
@@ -2566,7 +2648,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 35
+      "id": 36
     }
   ]
 }

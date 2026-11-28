@@ -1256,6 +1256,15 @@
           "range": false,
           "format": "table",
           "editorMode": "code"
+        },
+        {
+          "refId": "I",
+          "expr": "max by (nodename) (node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) > 0",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
         }
       ],
       "fieldConfig": {
@@ -1527,6 +1536,40 @@
                 "value": "dtdurations"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Link"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1000000000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1551,7 +1594,8 @@
               "Value #E": "SSD wear",
               "Value #F": "Uptime",
               "Value #G": "Pods",
-              "os_image": "OS"
+              "os_image": "OS",
+              "Value #I": "Link"
             }
           }
         }

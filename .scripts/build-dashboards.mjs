@@ -65,10 +65,11 @@ const overview = dashboard({
       q(`max by (nodename) ((time() - node_boot_time_seconds) * ${UNAME})`),
       q(`count by (nodename) (${asNodename('kube_pod_info{node!=""}')})`),
       q(`max by (nodename, os_image) (${asNodename('kube_node_info')})`),
+      q(`max by (nodename) (node_network_speed_bytes{device=~"eno1|eth0",instance!="rpi3"} * 8 * ${UNAME}) > 0`),
     ], {
       h: 7,
       transformations: mergeTransforms(
-        { nodename: 'Host', 'Value #A': 'CPU', 'Value #B': 'Memory', 'Value #C': 'Disk (/var)', 'Value #D': 'Hottest', 'Value #E': 'SSD wear', 'Value #F': 'Uptime', 'Value #G': 'Pods', os_image: 'OS' },
+        { nodename: 'Host', 'Value #A': 'CPU', 'Value #B': 'Memory', 'Value #C': 'Disk (/var)', 'Value #D': 'Hottest', 'Value #E': 'SSD wear', 'Value #F': 'Uptime', 'Value #G': 'Pods', os_image: 'OS', 'Value #I': 'Link' },
         { hide: ['Value #H'] },
       ),
       overrides: [
@@ -76,6 +77,7 @@ const overview = dashboard({
         colOverride('Hottest', { unit: 'celsius', thresholds: T.temp, 'custom.cellOptions': colorText }),
         colOverride('SSD wear', { unit: 'percent', thresholds: T.wear, 'custom.cellOptions': colorText }),
         colOverride('Uptime', { unit: 'dtdurations' }),
+        colOverride('Link', { unit: 'bps', thresholds: { mode: 'absolute', steps: [{ color: 'red', value: null }, { color: 'green', value: 1e9 }] }, 'custom.cellOptions': colorText }),
       ],
     }),
     ts('CPU used', [q(`100 * (1 - avg by (nodename) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval]) * ${UNAME}))`, '{{nodename}}')], { unit: 'percent', min: 0, max: 100, w: 8 }),
@@ -137,7 +139,8 @@ const hardware = dashboard({
     ], { stepped: true, fill: 0, w: 12, desc: 'Each step is a power cut or hard reset the SSD noticed.', calcs: ['lastNotNull', 'delta'] }),
     ts('Reboots', [q(`changes((max by (nodename) (node_boot_time_seconds{job="node-exporter"} * ${unameFor()}))[10m:1m]) > 0`, '{{nodename}}')], { bars: true, w: 12, unit: 'short', desc: 'Also shown as orange annotations on every timeline.', legend: 'list', calcs: [] }),
     row('Network links'),
-    stat('Link speed', [q(`node_network_speed_bytes{device=~"eno1|eth0"} * 8 * ${unameFor()} > 0`, '{{nodename}}')], { unit: 'bps', w: 6, h: 6, textMode: 'value_and_name', thresholds: { mode: 'absolute', steps: [{ color: 'orange', value: null }, { color: 'green', value: 1e9 }] }, desc: 'apollo is a VM and reports no speed.' }),
+    stat('Link speed', [q(`node_network_speed_bytes{device=~"eno1|eth0",instance!="rpi3"} * 8 * ${unameFor()} > 0`, '{{nodename}}')], { unit: 'bps', w: 6, h: 6, textMode: 'value_and_name', colorMode: 'background', thresholds: { mode: 'absolute', steps: [{ color: 'red', value: null }, { color: 'green', value: 1e9 }] }, desc: 'Negotiated Ethernet speed. Anything below 1 Gb/s usually means a bad cable or switch port. apollo is a VM and reports no speed; the Raspberry Pi 3 is a 100 Mb/s device and is left out.' }),
+    ts('Link speed history', [q(`max by (nodename) (node_network_speed_bytes{device=~"eno1|eth0",instance!="rpi3"} * 8 * ${unameFor()}) > 0`, '{{nodename}}')], { unit: 'bps', w: 18, h: 6, stepped: true, fill: 0, min: 0, thresholds: { mode: 'absolute', steps: [{ color: 'red', value: null }, { color: 'green', value: 1e9 }] }, thresholdLines: true, legend: 'list', calcs: [], desc: 'Drops below the green line are renegotiations to 100 or 10 Mb/s.' }),
     ts('Throughput', [
       q(`sum by (nodename) (rate(node_network_receive_bytes_total{device=~"eno1|eth0"}[$__rate_interval]) * ${unameFor()}) * 8`, '{{nodename}} in'),
       q(`-sum by (nodename) (rate(node_network_transmit_bytes_total{device=~"eno1|eth0"}[$__rate_interval]) * ${unameFor()}) * 8`, '{{nodename}} out'),
