@@ -111,7 +111,8 @@
           "text": "Prometheus",
           "value": "prometheus"
         },
-        "refresh": 1
+        "refresh": 1,
+        "hide": 2
       },
       {
         "name": "loki",

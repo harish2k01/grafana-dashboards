@@ -362,7 +362,7 @@ const network = dashboard({
     ts('Requests by backend', [q('sum by (backend) (rate(traefik_service_requests_total{backend=~"$backend"}[$__rate_interval]))', '{{backend}}')], { unit: 'reqps', w: 12, h: 9 }),
     ts('Requests by entrypoint and status', [q('sum by (entrypoint, code) (rate(traefik_entrypoint_requests_total[$__rate_interval]))', '{{entrypoint}} {{code}}')], { unit: 'reqps', w: 12, h: 9, desc: 'websecure is internal, extsecure is traffic arriving through the Cloudflare tunnel.' }),
     ts('5xx by backend', [q('sum by (backend) (rate(traefik_service_requests_total{backend=~"$backend",code=~"5.."}[$__rate_interval]))', '{{backend}}')], { unit: 'reqps', w: 12, bars: true }),
-    ts('p95 latency by backend', [q('histogram_quantile(0.95, sum by (backend, le) (rate(traefik_service_request_duration_seconds_bucket{backend=~"$backend",protocol!="websocket"}[$__rate_interval])))', '{{backend}}')], { unit: 's', w: 12 }),
+    ts('p95 latency by backend', [q('histogram_quantile(0.95, sum by (backend, le) (rate(traefik_service_request_duration_seconds_bucket{backend=~"$backend",protocol!="websocket"}[10m]))) and on (backend) sum by (backend) (rate(traefik_service_request_duration_seconds_count{backend=~"$backend",protocol!="websocket"}[10m])) > 0', '{{backend}}')], { unit: 's', w: 12, spanNulls: true, desc: '10-minute window; backends without traffic in the window are left out.' }),
     row('Cloudflare tunnel'),
     stat('Edge connections', [q('sum(cloudflared_tunnel_ha_connections)')], { thresholds: { mode: 'absolute', steps: [{ color: 'red', value: null }, { color: 'orange', value: 1 }, { color: 'green', value: 4 }] }, desc: 'Each cloudflared replica keeps 4 connections to Cloudflare.' }),
     stat('Requests/s', [q('sum(rate(cloudflared_tunnel_total_requests[5m]))')], { unit: 'reqps', decimals: 2 }),
@@ -482,6 +482,7 @@ const logsDash = dashboard({
   title: 'Homelab / Logs',
   description: 'Pod log volume and errors from Loki: which namespaces and pods are noisy or failing, with a searchable log view.',
   tags: ['logs'],
+  hidePrometheus: true,
   vars: [
     LOKI_VAR,
     lokiVar('namespace', 'Namespace', 'label_values(namespace)', { allValue: '.+' }),
