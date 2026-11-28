@@ -2,30 +2,62 @@
   "id": null,
   "uid": "ssd-health",
   "title": "Homelab / SSD Health",
-  "description": "Automatically repeated node/disk health sections with essential SMART, wear, lifetime and error readings.",
+  "description": "Wear, writes, temperature, error counters and self-tests for the physical SSDs in zeus, hermes and athena.",
   "tags": [
     "homelab",
-    "storage",
-    "smart"
+    "hardware",
+    "storage"
   ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "editable": true,
   "graphTooltip": 1,
-  "refresh": "1m",
+  "refresh": "5m",
   "time": {
-    "from": "now-6h",
+    "from": "now-7d",
     "to": "now"
   },
   "timepicker": {},
   "links": [
     {
-      "title": "Homelab Overview",
+      "title": "Overview",
       "url": "/d/homelab-overview",
       "type": "link",
       "targetBlank": false,
-      "includeVars": true,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Hardware & Thermals",
+      "url": "/d/hardware-thermals",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Storage & Backups",
+      "url": "/d/storage-backups",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Network & Edge",
+      "url": "/d/network-edge",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Databases",
+      "url": "/d/databases",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
       "keepTime": true
     },
     {
@@ -33,23 +65,15 @@
       "url": "/d/workload-reliability",
       "type": "link",
       "targetBlank": false,
-      "includeVars": true,
+      "includeVars": false,
       "keepTime": true
     },
     {
-      "title": "Prometheus Health",
+      "title": "Monitoring Stack",
       "url": "/d/prometheus-health",
       "type": "link",
       "targetBlank": false,
-      "includeVars": true,
-      "keepTime": true
-    },
-    {
-      "title": "SSD Health",
-      "url": "/d/ssd-health",
-      "type": "link",
-      "targetBlank": false,
-      "includeVars": true,
+      "includeVars": false,
       "keepTime": true
     }
   ],
@@ -84,14 +108,14 @@
       },
       {
         "name": "node",
-        "label": "Node",
+        "label": "Host",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(up{namespace=\"monitoring\",job=~\".*smartctl.*\"}, node)",
-        "definition": "label_values(up{namespace=\"monitoring\",job=~\".*smartctl.*\"}, node)",
+        "query": "label_values(smartctl_device, node)",
+        "definition": "label_values(smartctl_device, node)",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
@@ -99,19 +123,19 @@
           "text": "All",
           "value": "$__all"
         },
-        "refresh": 1,
+        "refresh": 2,
         "sort": 1
       },
       {
         "name": "device",
-        "label": "Device",
+        "label": "Disk",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(smartctl_device{namespace=\"monitoring\",node=~\"$node\"}, device)",
-        "definition": "label_values(smartctl_device{namespace=\"monitoring\",node=~\"$node\"}, device)",
+        "query": "label_values(smartctl_device{node=~\"$node\"}, device)",
+        "definition": "label_values(smartctl_device{node=~\"$node\"}, device)",
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
@@ -119,89 +143,792 @@
           "text": "All",
           "value": "$__all"
         },
-        "refresh": 1,
-        "sort": 1
-      },
-      {
-        "name": "disk_pair",
-        "label": "Node / disk sections",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${datasource}"
-        },
-        "query": "query_result(label_join(smartctl_device{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}, \"disk_pair\", \" / \", \"node\", \"device\"))",
-        "definition": "query_result(label_join(smartctl_device{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}, \"disk_pair\", \" / \", \"node\", \"device\"))",
-        "regex": "/disk_pair=\"([^\"]+)\"/",
-        "multi": true,
-        "includeAll": true,
-        "current": {
-          "text": "All",
-          "value": "$__all"
-        },
-        "refresh": 1,
+        "refresh": 2,
         "sort": 1
       }
     ]
   },
   "panels": [
     {
-      "id": 1,
-      "title": "Physical SSD monitoring coverage",
-      "type": "text",
+      "type": "row",
+      "title": "Fleet",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 3
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "Each section repeats for one **node / physical disk** pair. This view focuses on health, temperature, wear, lifetime usage and errors. Only reported values are shown; **missing telemetry is not a healthy result**. Full read-only SMART reports remain available for troubleshooting. VM hosts and Longhorn iSCSI volumes are excluded."
-      }
-    },
-    {
-      "id": 19,
-      "type": "row",
-      "title": "$disk_pair",
-      "repeat": "disk_pair",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 3,
-        "w": 24,
         "h": 1
       },
-      "panels": []
+      "id": 1
     },
     {
-      "id": 20,
-      "title": "SMART overall health",
-      "type": "stat",
+      "type": "table",
+      "title": "Disks",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
-        "w": 6,
-        "h": 5
+        "y": 1,
+        "w": 24,
+        "h": 6
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "label_join((smartctl_device_smart_status{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
+          "expr": "max by (node, device, model_name, serial_number, firmware_version, protocol) (smartctl_device{node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
           "instant": true,
           "range": false,
-          "format": "time_series",
-          "legendFormat": "{{device}}"
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (node, device) (smartctl_device_smart_status{node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (node, device) (smartctl_device_percentage_used{node=~\"$node\",device=~\"$device\"}) or max by (node, device) (100 - smartctl_device_attribute{attribute_value_type=\"value\",attribute_name=~\"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "expr": "max by (node, device) (smartctl_device_temperature{temperature_type=\"current\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "E",
+          "expr": "max by (node, device) (smartctl_device_power_on_seconds{node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "F",
+          "expr": "max by (node, device) (smartctl_device_power_cycle_count{node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "G",
+          "expr": "max by (node, device) (smartctl_device_attribute{attribute_value_type=\"raw\",attribute_name=~\"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count\",node=~\"$node\",device=~\"$device\"}) or max by (node, device) (smartctl_extended_value{section=\"nvme_smart_health_information_log\",field=\"unsafe_shutdowns\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "H",
+          "expr": "max by (node, device) (smartctl_device_power_on_seconds{node=~\"$node\",device=~\"$device\",device!~\"nvme.*\"}) - on (node, device) max by (node, device) (smartctl_extended_value{section=\"ata_smart_self_test_log\",field=\"extended.table[0].lifetime_hours\",node=~\"$node\",device=~\"$device\"}) * 3600",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "Unavailable",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SMART"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "FAILED",
+                        "color": "red"
+                      },
+                      "1": {
+                        "text": "PASSED",
+                        "color": "green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Endurance used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 50
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temp"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 50
+                    },
+                    {
+                      "color": "red",
+                      "value": 55
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Powered on"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since last self-test"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              },
+              {
+                "id": "noValue",
+                "value": "never"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 864000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true
+            },
+            "renameByName": {
+              "node": "Host",
+              "device": "Disk",
+              "model_name": "Model",
+              "serial_number": "Serial",
+              "firmware_version": "Firmware",
+              "protocol": "Bus",
+              "Value #B": "SMART",
+              "Value #C": "Endurance used",
+              "Value #D": "Temp",
+              "Value #E": "Powered on",
+              "Value #F": "Power cycles",
+              "Value #G": "Unclean shutdowns",
+              "Value #H": "Since last self-test"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "links": [],
+      "id": 2
+    },
+    {
+      "type": "row",
+      "title": "Wear and writes",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 1
+      },
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "Endurance used",
+      "description": "NVMe \"percentage used\", or 100 minus the SATA vendor wear value (Samsung Wear_Leveling_Count, Kingston SSD_Life_Left).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (node, device) (smartctl_device_percentage_used{node=~\"$node\",device=~\"$device\"}) or max by (node, device) (100 - smartctl_device_attribute{attribute_value_type=\"value\",attribute_name=~\"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} {{device}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 50
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "line+area"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 4
+    },
+    {
+      "type": "timeseries",
+      "title": "Host writes per day",
+      "description": "1-day rolling rate. Above ~50 GB/day a 128-250 GB consumer SSD uses up its TBW rating within a few years.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (nodename, device) (rate(node_disk_written_bytes_total{device=~\"sda|nvme0n1\"}[1d]) * on (instance) group_left (nodename) node_uname_info{nodename!~\"apollo\",nodename=~\"$node\"}) * 86400",
+          "legendFormat": "{{nodename}} {{device}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 50000000000
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "line+area"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "Write throughput (live)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (nodename, device) (rate(node_disk_written_bytes_total{device=~\"sda|nvme0n1\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename!~\"apollo\",nodename=~\"$node\"})",
+          "legendFormat": "{{nodename}} {{device}} write",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (nodename, device) (rate(node_disk_read_bytes_total{device=~\"sda|nvme0n1\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename!~\"apollo\",nodename=~\"$node\"})",
+          "legendFormat": "{{nodename}} {{device}} read",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 6
+    },
+    {
+      "type": "row",
+      "title": "Temperature",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 1
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Temperature and rated limit",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (node, device) (smartctl_device_temperature{temperature_type=\"current\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} {{device}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (node, device) (smartctl_extended_value{section=\"temperature\",field=\"op_limit_max\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} {{device}} rated limit",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*rated limit"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 8
+    },
+    {
+      "type": "stat",
+      "title": "Lifetime max temperature",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 17,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (node, device) (smartctl_extended_value{section=\"temperature\",field=\"lifetime_max\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} {{device}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
           "color": {
             "mode": "thresholds"
           },
@@ -211,25 +938,360 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 9
+    },
+    {
+      "type": "row",
+      "title": "Error counters",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 1
+      },
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Interface and media errors",
+      "description": "Counters only ever go up. The \"Delta\" column is the change in the selected range: any increase is worth a look.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (node, device, attribute_name) (smartctl_device_attribute{attribute_value_type=\"raw\",attribute_name=~\".*CRC_Error.*|Command_Timeout|Reallocated_Sector_Ct|Runtime_Bad_Block|Uncorrectable_Error_Cnt|Reported_Uncorrect|End-to-End_Error|Offline_Uncorrectable|Current_Pending_Sector\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} {{attribute_name}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (node, device) (smartctl_device_media_errors{node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} NVMe media errors",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (node, device) (smartctl_device_error_log_count{node=~\"$node\",device=~\"$device\"} or smartctl_device_num_err_log_entries{node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "{{node}} error log entries",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "delta"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 11
+    },
+    {
+      "type": "table",
+      "title": "SATA attributes (normalized vs threshold)",
+      "description": "An attribute fails when Normalized drops to Threshold. Raw values are vendor-specific.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (node, device, attribute_id, attribute_name) (smartctl_device_attribute{attribute_value_type=\"value\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (node, device, attribute_id, attribute_name) (smartctl_device_attribute{attribute_value_type=\"thresh\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (node, device, attribute_id, attribute_name) (smartctl_device_attribute{attribute_value_type=\"raw\",node=~\"$node\",device=~\"$device\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Normalized"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 20
+                    },
+                    {
+                      "color": "green",
+                      "value": 50
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "node": "Host",
+              "device": "Disk",
+              "attribute_id": "ID",
+              "attribute_name": "Attribute",
+              "Value #A": "Normalized",
+              "Value #B": "Threshold",
+              "Value #C": "Raw"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Host",
+            "desc": false
+          }
+        ]
+      },
+      "links": [],
+      "id": 12
+    },
+    {
+      "type": "row",
+      "title": "Self-tests, link and collection",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 1
+      },
+      "id": 13
+    },
+    {
+      "type": "stat",
+      "title": "Last self-test",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "smartctl_extended_value{section=\"ata_smart_data\",field=\"self_test.status.passed\",node=~\"$node\",device=~\"$device\"}",
+          "legendFormat": "{{node}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
               }
             ]
           },
           "mappings": [
             {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            },
-            {
               "type": "value",
               "options": {
                 "0": {
-                  "text": "Failed",
+                  "text": "FAILED",
                   "color": "red"
                 },
                 "1": {
@@ -243,7 +1305,13 @@
         },
         "overrides": []
       },
+      "transformations": [],
       "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -251,39 +1319,105 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      }
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 14
     },
     {
-      "id": 21,
-      "title": "Temperature",
       "type": "stat",
+      "title": "SATA link speed",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 6,
-        "y": 4,
+        "y": 46,
         "w": 6,
-        "h": 5
+        "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "label_join((smartctl_device_temperature{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",temperature_type=\"current\"}), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
+          "expr": "smartctl_device_interface_speed{speed_type=\"current\",node=~\"$node\",device=~\"$device\"}",
+          "legendFormat": "{{node}} {{device}}",
           "instant": true,
           "range": false,
           "format": "time_series",
-          "legendFormat": "{{device}}"
+          "editorMode": "code"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "celsius",
-          "noValue": "Unavailable",
+          "unit": "bps",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 15
+    },
+    {
+      "type": "stat",
+      "title": "Report age",
+      "description": "How old the cached smartctl -x report is.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 46,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - smartctl_extended_collection_timestamp_seconds{node=~\"$node\",device=~\"$device\"}",
+          "legendFormat": "{{node}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No data",
           "color": {
             "mode": "thresholds"
           },
@@ -296,101 +1430,22 @@
               },
               {
                 "color": "orange",
-                "value": 60
-              },
-              {
-                "color": "red",
-                "value": 70
+                "value": 900
               }
             ]
           },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
+          "mappings": [],
           "custom": {}
         },
         "overrides": []
       },
+      "transformations": [],
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
         "colorMode": "value",
         "graphMode": "none",
-        "textMode": "auto"
-      },
-      "description": "Initial display thresholds; tune to vendor ratings. Alert is above 60 C for 15 minutes."
-    },
-    {
-      "id": 22,
-      "title": "Power-on time",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 6,
-        "h": 5
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "label_join((smartctl_device_power_on_seconds{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"} / 3600), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "legendFormat": "{{device}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: hours",
-          "noValue": "Unavailable",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "options": {
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -398,39 +1453,40 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "auto"
-      }
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 16
     },
     {
-      "id": 23,
-      "title": "Report freshness",
       "type": "stat",
+      "title": "Total written (NVMe)",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 18,
-        "y": 4,
+        "y": 46,
         "w": 6,
-        "h": 5
+        "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "label_join((time() - smartctl_extended_collection_timestamp_seconds{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
+          "expr": "smartctl_device_bytes_written{node=~\"$node\",device=~\"$device\"}",
+          "legendFormat": "{{node}}",
           "instant": true,
           "range": false,
           "format": "time_series",
-          "legendFormat": "{{device}}"
+          "editorMode": "code"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
-          "noValue": "Unavailable",
+          "unit": "decbytes",
+          "noValue": "No data",
           "color": {
             "mode": "thresholds"
           },
@@ -438,36 +1494,23 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "blue",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 600
-              },
-              {
-                "color": "red",
-                "value": 900
               }
             ]
           },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
+          "mappings": [],
           "custom": {}
         },
         "overrides": []
       },
+      "transformations": [],
       "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -475,431 +1518,10 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
+        "orientation": "auto"
       },
-      "description": "Age of the last successful full SMART report. Stale and failed collection have dedicated alerts."
-    },
-    {
-      "id": 24,
-      "title": "Disk identity",
-      "type": "table",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 24,
-        "h": 5
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "label_join((smartctl_device{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
-          "instant": true,
-          "range": false,
-          "format": "table",
-          "legendFormat": "{{device}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "filterable": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "transformations": [
-        {
-          "id": "filterFieldsByName",
-          "options": {
-            "include": {
-              "names": [
-                "model_name",
-                "serial_number",
-                "firmware_version",
-                "protocol",
-                "form_factor"
-              ]
-            }
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "model_name": "Model",
-              "serial_number": "Serial",
-              "firmware_version": "Firmware",
-              "protocol": "Protocol",
-              "form_factor": "Form factor"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 25,
-      "title": "Health and lifetime readings",
-      "type": "table",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 24,
-        "h": 10
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "label_join((label_replace(max by(node,device) (smartctl_device_capacity_bytes{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"} / 1e9), \"reading\", \"Capacity (GB)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_power_cycle_count{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"Power cycles\", \"device\", \".*\") or label_replace(max by(node,device) ((smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_value_type=\"raw\",attribute_name=~\"Unsafe_Shutdown_Count|Unexpect_Power_Loss_Ct\"} or smartctl_extended_value{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",section=\"nvme_smart_health_information_log\",field=\"unsafe_shutdowns\"})), \"reading\", \"Unexpected power losses / unsafe shutdowns\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_value_type=\"raw\",attribute_name=\"SSD_Life_Left\"}), \"reading\", \"SATA reported life left (vendor raw value)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_value_type=\"raw\",attribute_name=~\"Wear_Leveling_Count|Average_Erase_Count\"}), \"reading\", \"SATA wear / erase count (vendor raw value)\", \"device\", \".*\") or label_replace(max by(node,device) ((smartctl_device_bytes_read{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"} / 1099511627776 or smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_value_type=\"raw\",attribute_name=\"Lifetime_Reads_GiB\"} / 1024)), \"reading\", \"Lifetime read (TiB)\", \"device\", \".*\") or label_replace(max by(node,device) ((smartctl_device_bytes_written{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"} / 1099511627776 or smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_value_type=\"raw\",attribute_name=\"Lifetime_Writes_GiB\"} / 1024)), \"reading\", \"Lifetime written (TiB)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_percentage_used{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"NVMe rated endurance consumed (%)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_available_spare{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"NVMe available spare (%)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_available_spare_threshold{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"NVMe spare threshold (%)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_critical_warning{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"NVMe critical warning (bitmask)\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_media_errors{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"NVMe media / integrity errors\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_num_err_log_entries{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"NVMe error log entries\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_error_log_count{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"SMART error log entries\", \"device\", \".*\") or label_replace(max by(node,device) (smartctl_device_self_test_log_error_count{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"reading\", \"Reported self-test failures\", \"device\", \".*\")), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
-          "instant": true,
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "noValue": "Unavailable",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "filterable": true
-          },
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "description": "Only supported readings relevant to disk health. Lifetime transfer conversion uses known byte/GiB counters; unknown vendor units are not guessed. SATA wear/life values keep their vendor meaning. Missing readings are omitted, never filled with zero.",
-      "transformations": [
-        {
-          "id": "filterFieldsByName",
-          "options": {
-            "include": {
-              "names": [
-                "reading",
-                "Value"
-              ]
-            }
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "reading": "Reading (unit)",
-              "Value": "Value"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 26,
-      "title": "Temperature history",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "label_join((smartctl_device_temperature{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\"}), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "legendFormat": "{{temperature_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "noValue": "Unavailable",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 27,
-      "title": "Reported defect/error counters",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "label_join((smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_value_type=\"raw\",attribute_id=~\"5|171|172|181|182|183|184|187|188|196|197|198|199|218\"}), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "legendFormat": "{{attribute_id}} / {{attribute_name}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "Raw SATA diagnostic attributes as reported, including communication errors. Values are vendor-specific and may be packed; inspect full attributes before interpreting them as counts."
-    },
-    {
-      "id": 28,
-      "title": "SATA health attributes",
-      "type": "table",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 32,
-        "w": 24,
-        "h": 10
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "label_join((label_join(smartctl_device_attribute{namespace=\"monitoring\",node=~\"$node\",device=~\"$device\",attribute_id=~\"5|171|172|173|181|182|183|184|187|188|196|197|198|199|218|231|244|245|246\"}, \"attribute\", \" / \", \"attribute_id\", \"attribute_name\", \"attribute_flags_short\")), \"disk_pair\", \" / \", \"node\", \"device\") and on(disk_pair) label_replace(vector(1), \"disk_pair\", \"${disk_pair:raw}\", \"\", \"\")",
-          "instant": true,
-          "range": false,
-          "format": "table",
-          "legendFormat": "{{device}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "Unavailable",
-                  "color": "gray"
-                }
-              }
-            }
-          ],
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "filterable": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "transformations": [
-        {
-          "id": "filterFieldsByName",
-          "options": {
-            "include": {
-              "names": [
-                "attribute",
-                "attribute_value_type",
-                "Value"
-              ]
-            }
-          }
-        },
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "rowField": "attribute",
-            "columnField": "attribute_value_type",
-            "valueField": "Value",
-            "emptyValue": "null"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "attribute\\attribute_value_type": "ID / attribute / flags",
-              "raw": "Raw",
-              "value": "Normalized",
-              "worst": "Worst",
-              "thresh": "Threshold"
-            }
-          }
-        }
-      ],
-      "description": "Selected wear, media-integrity and interface-error attributes with raw, normalized, worst and vendor threshold values. Raw values may be packed/vendor-specific; their size alone does not establish failure."
+      "links": [],
+      "id": 17
     }
   ]
 }
