@@ -22,15 +22,15 @@ deployment logic are kept outside this repository.
 ```text
 .
 |-- Applications/
+|   |-- applications.json         (generated)
 |   |-- argocd.json
 |   |-- cert-manager.json
 |   |-- databases.json            (generated)
 |   |-- logs.json                 (generated)
 |   |-- qbittorrent.json
-|   |-- uptime-kuma.json
-|   `-- workload-reliability.json
+|   `-- uptime-kuma.json
 |-- Infra/
-|   |-- hardware-thermals.json    (generated)
+|   |-- hardware-thermals.json    (generated, "Hardware")
 |   |-- homelab-overview.json     (generated)
 |   |-- network-edge.json         (generated)
 |   |-- prometheus-health.json    (generated, "Monitoring Stack")
@@ -49,41 +49,25 @@ deployment logic are kept outside this repository.
 
 ### Homelab dashboards (generated)
 
-All link to each other from the dashboard header.
+Each answers one question and links to the others from its header.
 
-- `Infra/homelab-overview.json` - start here: firing alerts, a per-host table
-  (CPU, memory, disk, hottest sensor, SSD wear, uptime, pods, Talos version),
-  Argo CD, Longhorn, Uptime Kuma, certificate expiry and per-namespace usage.
-- `Infra/hardware-thermals.json` - every temperature sensor against its own
-  max/critical limit, SSD temperature against the drive's rated limit, CPU
-  clocks and thermal throttling, hermes' AC adapter and battery, reboots and
-  unclean power losses, NIC speed and flaps, pressure stalls, and the Pi.
-- `Infra/ssd-health.json` - per-disk identity, SMART status, endurance used,
-  host writes per day, temperature, error counters, SATA attributes against
-  their thresholds, the SATA and NVMe self-test logs (a short test runs
-  weekly), time since the last test, and report age.
-- `Storage/storage-backups.json` - Longhorn volumes and disks, PVC space and
-  inodes, NFS traffic to TrueNAS, CronJob last success, Velero and
-  CloudNativePG backups.
-- `Infra/network-edge.json` - Traefik requests, errors and latency per
-  backend, the Cloudflare tunnel, and CoreDNS.
-- `Applications/databases.json` - CloudNativePG clusters: size, connections,
-  throughput, cache hit ratio, long transactions, transaction ID age, WAL and
-  checkpoints.
-- `Applications/logs.json` - pod logs from Loki: volume and bytes by
-  namespace, noisiest pods, error lines by namespace and pod, and searchable
-  log views filtered by namespace, app and text.
-- `Infra/prometheus-health.json` - the monitoring itself: alert delivery,
-  Robusta, Prometheus memory, series, retention and rule failures, targets
-  down, and the Loki/Alloy log pipeline.
+| Dashboard | Question it answers |
+|---|---|
+| `Infra/homelab-overview.json` | Is anything wrong right now? Status counts, firing alerts, a per-host table (CPU, memory, disk, hottest sensor, SSD wear, link speed, uptime, OS) and host trends. |
+| `Applications/applications.json` | Are my apps up, fast and stable? Uptime Kuma status, uptime and response time per service, services with downtime, Traefik requests/errors/latency per app, pods with problems, restarts, memory headroom, CPU throttling. |
+| `Infra/hardware-thermals.json` | Are the machines healthy? Temperatures against each sensor's limits, SSD temperature, throttling, mains power and battery, unclean power losses, link speed, throughput, link drops, pressure stalls, the Raspberry Pi. |
+| `Infra/ssd-health.json` | Are the disks wearing out or erroring? Endurance, writes per day, temperature, error counters, SATA attributes, SATA and NVMe self-test logs. |
+| `Storage/storage-backups.json` | Is storage healthy and backed up? Longhorn volumes and disks, days until full, PVC space and growth, NFS to TrueNAS, CronJob success, Velero. |
+| `Infra/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
+| `Applications/databases.json` | CloudNativePG clusters: size, connections, throughput, cache, long transactions, WAL. |
+| `Applications/logs.json` | Pod log volume, noisy pods, error lines, and a searchable log view (Loki). |
+| `Infra/prometheus-health.json` | Is the monitoring working? Alert delivery, alert history, Prometheus health and retention, Loki/Alloy. |
 
 ### Other dashboards
 
 - `Applications/argocd.json`, `cert-manager.json`, `qbittorrent.json`,
-  `uptime-kuma.json` - application dashboards.
-- `Applications/workload-reliability.json` - waiting reasons, restarts, OOM,
-  CPU throttling and replica shortfalls.
-- `Infra/proxmox.json`, `Infra/rpi3.json` - Proxmox host and Raspberry Pi.
+  `uptime-kuma.json` - application detail dashboards.
+- `Infra/proxmox.json`, `Infra/rpi3.json` - Proxmox host and Raspberry Pi detail.
 - `Storage/longhorn-monitoring.json` - Longhorn detail (Grafana v2 schema).
 
 ## Expected Datasources
@@ -111,7 +95,7 @@ for ConfigMap-based dashboard provisioning.
 
 ### Generated dashboards
 
-The eight generated dashboards are written by `.scripts/build-dashboards.mjs`
+The nine generated dashboards are written by `.scripts/build-dashboards.mjs`
 (helpers in `.scripts/lib.mjs`). Edit the script, then regenerate:
 
 ```powershell

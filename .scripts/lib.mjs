@@ -163,6 +163,18 @@ export const LOKI_VAR = {
   name: 'loki', label: 'Loki', type: 'datasource', query: 'loki', current: {}, refresh: 1,
 };
 
+// One row per series, coloured by value over time (service up/down, alert states).
+export function stateTimeline(title, targets, o = {}) {
+  return base('state-timeline', title, targets, {
+    w: 24, h: 10, ...o,
+    custom: { fillOpacity: 85, lineWidth: 0, ...(o.custom || {}) },
+    options: {
+      showValue: 'never', rowHeight: o.rowHeight ?? 0.85, mergeValues: true, alignValue: 'left',
+      legend: { showLegend: false }, tooltip: { mode: 'single', sort: 'none' },
+    },
+  });
+}
+
 export const row = (title) => ({ type: 'row', title, collapsed: false, panels: [], gridPos: { w: 24, h: 1 } });
 export const text = (title, content, o = {}) => ({
   type: 'text', title, gridPos: { w: o.w || 24, h: o.h || 3 }, options: { mode: 'markdown', content },
@@ -183,12 +195,12 @@ const DATASOURCE_VAR = {
 
 export const LINKS = [
   ['Overview', 'homelab-overview'],
-  ['Hardware & Thermals', 'hardware-thermals'],
+  ['Applications', 'applications'],
+  ['Hardware', 'hardware-thermals'],
   ['SSD Health', 'ssd-health'],
   ['Storage & Backups', 'storage-backups'],
   ['Network & Edge', 'network-edge'],
   ['Databases', 'databases'],
-  ['Workload Reliability', 'workload-reliability'],
   ['Logs', 'logs'],
   ['Monitoring Stack', 'prometheus-health'],
 ].map(([title, uid]) => ({ title, url: `/d/${uid}`, type: 'link', targetBlank: false, includeVars: false, keepTime: true }));

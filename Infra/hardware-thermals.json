@@ -1,8 +1,8 @@
 {
   "id": null,
   "uid": "hardware-thermals",
-  "title": "Homelab / Hardware & Thermals",
-  "description": "Temperatures against each sensor’s own limits, CPU throttling, power and battery, reboots, network links and pressure stalls for every host.",
+  "title": "Homelab / Hardware",
+  "description": "Are the machines healthy: temperatures against each sensor’s own limits, throttling, power, network links and pressure stalls.",
   "tags": [
     "homelab",
     "hardware"
@@ -22,6 +22,14 @@
     {
       "title": "Overview",
       "url": "/d/homelab-overview",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Applications",
+      "url": "/d/applications",
       "type": "link",
       "targetBlank": false,
       "includeVars": false,
@@ -54,14 +62,6 @@
     {
       "title": "Databases",
       "url": "/d/databases",
-      "type": "link",
-      "targetBlank": false,
-      "includeVars": false,
-      "keepTime": true
-    },
-    {
-      "title": "Workload Reliability",
-      "url": "/d/workload-reliability",
       "type": "link",
       "targetBlank": false,
       "includeVars": false,
@@ -152,7 +152,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "Temperatures",
+      "title": "Now",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -165,7 +165,7 @@
     },
     {
       "type": "stat",
-      "title": "Hottest sensor per host",
+      "title": "Hottest sensor",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -174,7 +174,7 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 12,
+        "w": 8,
         "h": 5
       },
       "targets": [
@@ -221,7 +221,7 @@
       "options": {
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "auto",
+        "textMode": "value_and_name",
         "justifyMode": "auto",
         "wideLayout": true,
         "reduceOptions": {
@@ -238,22 +238,22 @@
     },
     {
       "type": "stat",
-      "title": "SSD temperature",
-      "description": "hermes’ SSD is rated to 55 °C.",
+      "title": "Network link",
+      "description": "Negotiated Ethernet speed; below 1 Gb/s usually means a bad cable or switch port. apollo (VM) and the Pi (100 Mb/s port) are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 1,
-        "w": 12,
+        "w": 8,
         "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (nodename) (label_replace(smartctl_device_temperature{temperature_type=\"current\",node=~\"$node\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
+          "expr": "node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}) > 0",
           "legendFormat": "{{nodename}}",
           "instant": true,
           "range": false,
@@ -263,7 +263,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "celsius",
+          "unit": "bps",
           "noValue": "No data",
           "color": {
             "mode": "thresholds"
@@ -272,16 +272,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "orange",
-                "value": 50
-              },
-              {
-                "color": "red",
-                "value": 55
+                "color": "green",
+                "value": 1000000000
               }
             ]
           },
@@ -294,7 +290,7 @@
       "options": {
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "auto",
+        "textMode": "value_and_name",
         "justifyMode": "auto",
         "wideLayout": true,
         "reduceOptions": {
@@ -310,8 +306,86 @@
       "id": 3
     },
     {
+      "type": "stat",
+      "title": "Uptime",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - node_boot_time_seconds) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
+          "legendFormat": "{{nodename}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dtdurations",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 4
+    },
+    {
+      "type": "row",
+      "title": "Temperatures",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 1
+      },
+      "id": 5
+    },
+    {
       "type": "timeseries",
-      "title": "All temperature sensors",
+      "title": "Hottest sensor per host",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -319,15 +393,109 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 6,
-        "w": 16,
-        "h": 9
+        "y": 7,
+        "w": 12,
+        "h": 8
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
-          "legendFormat": "{{nodename}} {{chip_name}} {{sensor}}",
+          "expr": "max by (nodename) (node_hwmon_temp_celsius{instance!=\"rpi3\"} * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
+          "legendFormat": "{{nodename}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "SSD temperature",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (nodename) (label_replace(smartctl_device_temperature{temperature_type=\"current\",node=~\"$node\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
+          "legendFormat": "{{nodename}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (nodename) (label_replace(smartctl_extended_value{section=\"temperature\",field=\"op_limit_max\",node=~\"$node\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
+          "legendFormat": "{{nodename}} rated limit",
           "instant": false,
           "range": true,
           "format": "time_series",
@@ -368,17 +536,37 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*rated limit"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -387,7 +575,7 @@
         }
       },
       "links": [],
-      "id": 4
+      "id": 7
     },
     {
       "type": "table",
@@ -398,10 +586,10 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 16,
-        "y": 6,
-        "w": 8,
-        "h": 9
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 8
       },
       "targets": [
         {
@@ -554,127 +742,20 @@
           ],
           "fields": ""
         },
-        "sortBy": []
-      },
-      "links": [],
-      "id": 5
-    },
-    {
-      "type": "timeseries",
-      "title": "SSD temperature history",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 15,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (nodename) (label_replace(smartctl_device_temperature{temperature_type=\"current\",node=~\"$node\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
-          "legendFormat": "{{nodename}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        },
-        {
-          "refId": "B",
-          "expr": "max by (nodename) (label_replace(smartctl_extended_value{section=\"temperature\",field=\"op_limit_max\",node=~\"$node\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
-          "legendFormat": "{{nodename}} rated limit",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": [
+        "sortBy": [
           {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*rated limit"
-            },
-            "properties": [
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              }
-            ]
+            "displayName": "Now",
+            "desc": true
           }
         ]
       },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
       "links": [],
-      "id": 6
+      "id": 8
     },
     {
       "type": "timeseries",
-      "title": "Thermal zones",
-      "description": "",
+      "title": "CPU throttling and clock",
+      "description": "Throttle events mean the CPU got too hot. A low clock under load points at thermal or power limits.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -688,183 +769,17 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "node_thermal_zone_temp * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
-          "legendFormat": "{{nodename}} {{type}}",
+          "expr": "sum by (nodename) (increase(node_cpu_core_throttles_total[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) + sum by (nodename) (increase(node_cpu_package_throttles_total[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) > 0",
+          "legendFormat": "{{nodename}} throttle events/h",
           "instant": false,
           "range": true,
           "format": "time_series",
           "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
         },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 7
-    },
-    {
-      "type": "row",
-      "title": "CPU clocks and throttling",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 23,
-        "w": 24,
-        "h": 1
-      },
-      "id": 8
-    },
-    {
-      "type": "timeseries",
-      "title": "CPU clock vs max",
-      "description": "Sustained low clocks under load point at thermal or power limits.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "refId": "A",
-          "expr": "avg by (nodename) (node_cpu_scaling_frequency_hertz * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) / avg by (nodename) (node_cpu_scaling_frequency_max_hertz * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
-          "legendFormat": "{{nodename}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1.1,
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 9
-    },
-    {
-      "type": "timeseries",
-      "title": "Thermal throttle events per hour",
-      "description": "Intel hosts (zeus, athena) report throttle events.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 24,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (nodename) (increase(node_cpu_core_throttles_total[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) + sum by (nodename) (increase(node_cpu_package_throttles_total[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
-          "legendFormat": "{{nodename}}",
+          "refId": "B",
+          "expr": "100 * avg by (nodename) (node_cpu_scaling_frequency_hertz * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) / avg by (nodename) (node_cpu_scaling_frequency_max_hertz * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
+          "legendFormat": "{{nodename}} clock % of max",
           "instant": false,
           "range": true,
           "format": "time_series",
@@ -889,88 +804,6 @@
           },
           "mappings": [],
           "custom": {
-            "drawStyle": "bars",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 10
-    },
-    {
-      "type": "timeseries",
-      "title": "CPU used",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 24,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "100 * (1 - avg by (nodename) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})))",
-          "legendFormat": "{{nodename}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
@@ -992,12 +825,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -1006,33 +836,33 @@
         }
       },
       "links": [],
-      "id": 11
+      "id": 9
     },
     {
       "type": "row",
-      "title": "Power and reboots",
+      "title": "Power",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 23,
         "w": 24,
         "h": 1
       },
-      "id": 12
+      "id": 10
     },
     {
       "type": "stat",
-      "title": "Mains power (hermes AC)",
-      "description": "hermes is a laptop, so its AC adapter tells you whether the house has power.",
+      "title": "Mains power",
+      "description": "hermes’ AC adapter: the house-power sensor.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
-        "w": 4,
+        "y": 24,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -1098,27 +928,36 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 13
+      "id": 11
     },
     {
       "type": "stat",
-      "title": "Battery charge",
+      "title": "hermes battery",
       "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 4,
-        "y": 33,
-        "w": 4,
+        "x": 6,
+        "y": 24,
+        "w": 6,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
           "expr": "node_power_supply_capacity{power_supply=\"BAT0\"}",
-          "legendFormat": "",
+          "legendFormat": "charge",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "100 * node_power_supply_energy_full{power_supply=\"BAT0\"} / node_power_supply_energy_full_design{power_supply=\"BAT0\"}",
+          "legendFormat": "health",
           "instant": true,
           "range": false,
           "format": "time_series",
@@ -1141,215 +980,11 @@
               },
               {
                 "color": "orange",
-                "value": 25
+                "value": 40
               },
               {
                 "color": "green",
-                "value": 60
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 14
-    },
-    {
-      "type": "stat",
-      "title": "Battery health",
-      "description": "Full charge capacity vs design capacity.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "node_power_supply_energy_full{power_supply=\"BAT0\"} / node_power_supply_energy_full_design{power_supply=\"BAT0\"}",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0.6
-              },
-              {
-                "color": "green",
-                "value": 0.8
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 15
-    },
-    {
-      "type": "stat",
-      "title": "Battery cycles",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "node_power_supply_cyclecount{power_supply=\"BAT0\"}",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 16
-    },
-    {
-      "type": "stat",
-      "title": "Uptime",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 33,
-        "w": 8,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(time() - node_boot_time_seconds) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
-          "legendFormat": "{{nodename}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "dtdurations",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
+                "value": 70
               }
             ]
           },
@@ -1375,21 +1010,21 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 17
+      "id": 12
     },
     {
       "type": "timeseries",
-      "title": "Unclean power losses (SMART counter)",
-      "description": "Each step is a power cut or hard reset the SSD noticed.",
+      "title": "Unclean power losses",
+      "description": "Each step is a power cut or hard reset the SSD noticed. Reboots appear as orange annotations.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
-        "y": 37,
+        "x": 12,
+        "y": 24,
         "w": 12,
-        "h": 8
+        "h": 4
       },
       "targets": [
         {
@@ -1450,10 +1085,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
             "delta"
           ],
           "showLegend": true
@@ -1464,180 +1098,34 @@
         }
       },
       "links": [],
-      "id": 18
-    },
-    {
-      "type": "timeseries",
-      "title": "Reboots",
-      "description": "Also shown as orange annotations on every timeline.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 37,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "changes((max by (nodename) (node_boot_time_seconds{job=\"node-exporter\"} * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})))[10m:1m]) > 0",
-          "legendFormat": "{{nodename}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "bars",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": [],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 19
+      "id": 13
     },
     {
       "type": "row",
-      "title": "Network links",
+      "title": "Network",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 28,
         "w": 24,
         "h": 1
       },
-      "id": 20
-    },
-    {
-      "type": "stat",
-      "title": "Link speed",
-      "description": "Negotiated Ethernet speed. Anything below 1 Gb/s usually means a bad cable or switch port. apollo is a VM and reports no speed; the Raspberry Pi 3 is a 100 Mb/s device and is left out.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 46,
-        "w": 6,
-        "h": 6
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}) > 0",
-          "legendFormat": "{{nodename}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1000000000
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 21
+      "id": 14
     },
     {
       "type": "timeseries",
-      "title": "Link speed history",
+      "title": "Link speed",
       "description": "Drops below the dashed 1 Gb/s line are renegotiations to 100 or 10 Mb/s.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 6,
-        "y": 46,
-        "w": 18,
-        "h": 6
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 7
       },
       "targets": [
         {
@@ -1705,21 +1193,21 @@
         }
       },
       "links": [],
-      "id": 22
+      "id": 15
     },
     {
       "type": "timeseries",
       "title": "Throughput",
-      "description": "",
+      "description": "Outbound is drawn below zero.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
-        "y": 52,
-        "w": 6,
-        "h": 6
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 7
       },
       "targets": [
         {
@@ -1791,27 +1279,36 @@
         }
       },
       "links": [],
-      "id": 23
+      "id": 16
     },
     {
       "type": "timeseries",
-      "title": "Link up/down changes per hour",
+      "title": "Link drops and errors",
       "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 6,
-        "y": 52,
-        "w": 6,
+        "x": 0,
+        "y": 36,
+        "w": 24,
         "h": 6
       },
       "targets": [
         {
           "refId": "A",
           "expr": "max by (nodename) (increase(node_network_carrier_changes_total{device=~\"eno1|eth0\"}[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) > 0",
-          "legendFormat": "{{nodename}}",
+          "legendFormat": "{{nodename}} link changes/h",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (nodename) ((rate(node_network_receive_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{device=~\"eno1|eth0\"}[$__rate_interval])) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) > 0",
+          "legendFormat": "{{nodename}} errors/s",
           "instant": false,
           "range": true,
           "format": "time_series",
@@ -1821,7 +1318,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "No data",
+          "noValue": "No link drops or errors",
           "color": {
             "mode": "palette-classic"
           },
@@ -1868,111 +1365,34 @@
         }
       },
       "links": [],
-      "id": 24
+      "id": 17
+    },
+    {
+      "type": "row",
+      "title": "Pressure (time processes spend waiting)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 1
+      },
+      "id": 18
     },
     {
       "type": "timeseries",
-      "title": "Errors and drops",
+      "title": "CPU",
       "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 52,
-        "w": 6,
-        "h": 6
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (nodename) ((rate(node_network_receive_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_receive_drop_total{device=~\"eno1|eth0\"}[$__rate_interval])) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
-          "legendFormat": "{{nodename}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "pps",
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": [],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 25
-    },
-    {
-      "type": "row",
-      "title": "Pressure stalls (PSI)",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
         "x": 0,
-        "y": 58,
-        "w": 24,
-        "h": 1
-      },
-      "id": 26
-    },
-    {
-      "type": "timeseries",
-      "title": "CPU waiting",
-      "description": "Share of time at least one task waited for CPU.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 59,
+        "y": 43,
         "w": 8,
-        "h": 8
+        "h": 6
       },
       "targets": [
         {
@@ -2024,12 +1444,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -2038,26 +1455,26 @@
         }
       },
       "links": [],
-      "id": 27
+      "id": 19
     },
     {
       "type": "timeseries",
-      "title": "Memory stalled",
-      "description": "Share of time all tasks stalled on memory (reclaim/swap).",
+      "title": "Memory",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
-        "y": 59,
+        "y": 43,
         "w": 8,
-        "h": 8
+        "h": 6
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(node_pressure_memory_stalled_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
+          "expr": "rate(node_pressure_memory_waiting_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -2104,12 +1521,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -2118,26 +1532,26 @@
         }
       },
       "links": [],
-      "id": 28
+      "id": 20
     },
     {
       "type": "timeseries",
-      "title": "I/O stalled",
-      "description": "Share of time all tasks stalled on disk I/O.",
+      "title": "Disk I/O",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
-        "y": 59,
+        "y": 43,
         "w": 8,
-        "h": 8
+        "h": 6
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(node_pressure_io_stalled_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
+          "expr": "rate(node_pressure_io_waiting_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -2184,12 +1598,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -2198,7 +1609,7 @@
         }
       },
       "links": [],
-      "id": 29
+      "id": 21
     },
     {
       "type": "row",
@@ -2207,11 +1618,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 49,
         "w": 24,
         "h": 1
       },
-      "id": 30
+      "id": 22
     },
     {
       "type": "stat",
@@ -2223,8 +1634,8 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 68,
-        "w": 4,
+        "y": 50,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -2284,7 +1695,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 31
+      "id": 23
     },
     {
       "type": "stat",
@@ -2295,9 +1706,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 4,
-        "y": 68,
-        "w": 4,
+        "x": 6,
+        "y": 50,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -2357,93 +1768,20 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 32
+      "id": 24
     },
     {
       "type": "stat",
-      "title": "Root filesystem used",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 68,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "1 - node_filesystem_avail_bytes{instance=\"rpi3\",mountpoint=\"/\"} / node_filesystem_size_bytes{instance=\"rpi3\",mountpoint=\"/\"}",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0.75
-              },
-              {
-                "color": "red",
-                "value": 0.9
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 33
-    },
-    {
-      "type": "stat",
-      "title": "Root read-only",
-      "description": "An SD card that is failing gets remounted read-only.",
+      "title": "SD card",
+      "description": "A failing SD card gets remounted read-only.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
-        "y": 68,
-        "w": 4,
+        "y": 50,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -2509,81 +1847,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 34
-    },
-    {
-      "type": "stat",
-      "title": "Load (5m)",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 68,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "node_load5{instance=\"rpi3\"}",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 2,
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 3
-              },
-              {
-                "color": "red",
-                "value": 4
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 35
+      "id": 25
     },
     {
       "type": "stat",
@@ -2594,9 +1858,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 20,
-        "y": 68,
-        "w": 4,
+        "x": 18,
+        "y": 50,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -2648,7 +1912,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 36
+      "id": 26
     }
   ]
 }
