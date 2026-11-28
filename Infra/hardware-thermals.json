@@ -1628,7 +1628,7 @@
     {
       "type": "timeseries",
       "title": "Link speed history",
-      "description": "Drops below the green line are renegotiations to 100 or 10 Mb/s.",
+      "description": "Drops below the dashed 1 Gb/s line are renegotiations to 100 or 10 Mb/s.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1685,7 +1685,7 @@
             },
             "axisBorderShow": false,
             "thresholdsStyle": {
-              "mode": "line+area"
+              "mode": "dashed"
             }
           }
         },
@@ -1810,7 +1810,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "increase(node_network_carrier_changes_total{device=~\"eno1|eth0\"}[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
+          "expr": "max by (nodename) (increase(node_network_carrier_changes_total{device=~\"eno1|eth0\"}[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) > 0",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
