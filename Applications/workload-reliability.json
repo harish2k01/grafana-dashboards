@@ -279,7 +279,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(max by(namespace,pod,container) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\"}))",
+          "expr": "sum(max by(namespace,pod,container) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\"})) or vector(0)",
           "legendFormat": "",
           "instant": true,
           "range": false,

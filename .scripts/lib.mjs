@@ -199,7 +199,7 @@ export const REBOOT_ANNOTATION = {
   titleFormat: 'Reboot', textFormat: '{{instance}} booted', useValueForTime: false,
 };
 
-export function dashboard({ uid, title, description, tags, vars = [], panels, annotations = [], time = 'now-6h', refresh = '1m' }) {
+export function dashboard({ uid, title, description, tags, vars = [], panels, annotations = [], time = 'now-6h', refresh = '1m', hidePrometheus = false }) {
   // Flow layout.
   let x = 0, y = 0, rowH = 0, id = 1;
   for (const p of panels) {
@@ -226,7 +226,7 @@ export function dashboard({ uid, title, description, tags, vars = [], panels, an
         ...annotations,
       ],
     },
-    templating: { list: [DATASOURCE_VAR, ...vars] },
+    templating: { list: [hidePrometheus ? { ...DATASOURCE_VAR, hide: 2 } : DATASOURCE_VAR, ...vars] },
     panels,
   };
 }

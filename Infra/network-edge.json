@@ -807,7 +807,7 @@
     {
       "type": "timeseries",
       "title": "p95 latency by backend",
-      "description": "",
+      "description": "10-minute window; backends without traffic in the window are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -821,7 +821,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (backend, le) (rate(traefik_service_request_duration_seconds_bucket{backend=~\"$backend\",protocol!=\"websocket\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (backend, le) (rate(traefik_service_request_duration_seconds_bucket{backend=~\"$backend\",protocol!=\"websocket\"}[10m]))) and on (backend) sum by (backend) (rate(traefik_service_request_duration_seconds_count{backend=~\"$backend\",protocol!=\"websocket\"}[10m])) > 0",
           "legendFormat": "{{backend}}",
           "instant": false,
           "range": true,
@@ -852,7 +852,7 @@
             "lineWidth": 2,
             "fillOpacity": 10,
             "showPoints": "never",
-            "spanNulls": false,
+            "spanNulls": true,
             "stacking": {
               "mode": "none",
               "group": "A"
