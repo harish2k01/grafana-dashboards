@@ -28,7 +28,15 @@
       "keepTime": true
     },
     {
-      "title": "Hardware & Thermals",
+      "title": "Applications",
+      "url": "/d/applications",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Hardware",
       "url": "/d/hardware-thermals",
       "type": "link",
       "targetBlank": false,
@@ -54,14 +62,6 @@
     {
       "title": "Network & Edge",
       "url": "/d/network-edge",
-      "type": "link",
-      "targetBlank": false,
-      "includeVars": false,
-      "keepTime": true
-    },
-    {
-      "title": "Workload Reliability",
-      "url": "/d/workload-reliability",
       "type": "link",
       "targetBlank": false,
       "includeVars": false,

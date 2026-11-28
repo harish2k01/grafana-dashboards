@@ -2,7 +2,7 @@
   "id": null,
   "uid": "homelab-overview",
   "title": "Homelab / Overview",
-  "description": "Start here: what is firing, how each host is doing, and whether storage, GitOps, certificates and backups are healthy.",
+  "description": "Start here: what is firing, which services are down, and how each host is doing.",
   "tags": [
     "homelab",
     "operations"
@@ -20,7 +20,15 @@
   "timepicker": {},
   "links": [
     {
-      "title": "Hardware & Thermals",
+      "title": "Applications",
+      "url": "/d/applications",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Hardware",
       "url": "/d/hardware-thermals",
       "type": "link",
       "targetBlank": false,
@@ -54,14 +62,6 @@
     {
       "title": "Databases",
       "url": "/d/databases",
-      "type": "link",
-      "targetBlank": false,
-      "includeVars": false,
-      "keepTime": true
-    },
-    {
-      "title": "Workload Reliability",
-      "url": "/d/workload-reliability",
       "type": "link",
       "targetBlank": false,
       "includeVars": false,
@@ -126,26 +126,6 @@
           "value": "prometheus"
         },
         "refresh": 1
-      },
-      {
-        "name": "namespace",
-        "label": "Namespace",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${datasource}"
-        },
-        "query": "label_values(kube_pod_info, namespace)",
-        "definition": "label_values(kube_pod_info, namespace)",
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".*",
-        "current": {
-          "text": "All",
-          "value": "$__all"
-        },
-        "refresh": 2,
-        "sort": 1
       }
     ]
   },
@@ -166,7 +146,7 @@
     {
       "type": "stat",
       "title": "Critical alerts",
-      "description": "Firing critical alerts. They go to Discord through Robusta.",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -174,7 +154,7 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 4,
+        "w": 3,
         "h": 4
       },
       "targets": [
@@ -241,9 +221,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 4,
+        "x": 3,
         "y": 1,
-        "w": 4,
+        "w": 3,
         "h": 4
       },
       "targets": [
@@ -310,9 +290,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 1,
-        "w": 4,
+        "w": 3,
         "h": 4
       },
       "targets": [
@@ -372,6 +352,75 @@
     },
     {
       "type": "stat",
+      "title": "Services down",
+      "description": "Uptime Kuma monitors currently down. Details on the Applications dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(monitor_status == 0) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 5
+    },
+    {
+      "type": "stat",
       "title": "Pods not running",
       "description": "",
       "datasource": {
@@ -381,7 +430,7 @@
       "gridPos": {
         "x": 12,
         "y": 1,
-        "w": 4,
+        "w": 3,
         "h": 4
       },
       "targets": [
@@ -437,95 +486,26 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 5
-    },
-    {
-      "type": "stat",
-      "title": "Targets down",
-      "description": "Scrape targets Prometheus cannot reach.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 1,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "count(up == 0) or vector(0)",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
       "id": 6
     },
     {
       "type": "stat",
-      "title": "Uptime Kuma down",
-      "description": "Uptime Kuma monitors currently down.",
+      "title": "Volumes not healthy",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 20,
+        "x": 15,
         "y": 1,
-        "w": 4,
+        "w": 3,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "count(monitor_status == 0) or vector(0)",
+          "expr": "count(longhorn_volume_robustness{state=~\"degraded|faulted\"} == 1) or vector(0)",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -579,22 +559,22 @@
     },
     {
       "type": "stat",
-      "title": "Argo CD apps unhealthy",
-      "description": "",
+      "title": "Argo CD apps not OK",
+      "description": "Applications that are unhealthy or out of sync.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 4,
+        "x": 18,
+        "y": 1,
+        "w": 3,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "count(argocd_app_info{health_status!=\"Healthy\"}) or vector(0)",
+          "expr": "count(argocd_app_info{health_status!=\"Healthy\"} or argocd_app_info{sync_status!=\"Synced\"}) or vector(0)",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -648,154 +628,16 @@
     },
     {
       "type": "stat",
-      "title": "Argo CD apps out of sync",
+      "title": "Next certificate expiry",
       "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 4,
-        "y": 5,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "count(argocd_app_info{sync_status!=\"Synced\"}) or vector(0)",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 9
-    },
-    {
-      "type": "stat",
-      "title": "Longhorn volumes unhealthy",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 5,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "count(longhorn_volume_robustness{state!=\"healthy\"} == 1) or vector(0)",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 10
-    },
-    {
-      "type": "stat",
-      "title": "Soonest certificate expiry",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 5,
-        "w": 4,
+        "x": 21,
+        "y": 1,
+        "w": 3,
         "h": 4
       },
       "targets": [
@@ -855,153 +697,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 11
-    },
-    {
-      "type": "stat",
-      "title": "Hottest sensor",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 5,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max(node_hwmon_temp_celsius{instance!=\"rpi3\"})",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 12
-    },
-    {
-      "type": "stat",
-      "title": "Most worn SSD",
-      "description": "Highest endurance used across physical SSDs (NVMe percentage used, or 100 minus the SATA vendor wear value).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 20,
-        "y": 5,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max((max by (node, device) (smartctl_device_percentage_used) or max by (node, device) (100 - smartctl_device_attribute{attribute_value_type=\"value\",attribute_name=~\"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator\"})))",
-          "legendFormat": "",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 50
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto"
-      },
-      "links": [],
-      "id": 13
+      "id": 9
     },
     {
       "type": "table",
@@ -1013,9 +709,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 5,
         "w": 24,
-        "h": 8
+        "h": 7
       },
       "targets": [
         {
@@ -1104,10 +800,10 @@
                 "node",
                 "pod",
                 "container",
-                "instance",
                 "cronjob",
                 "monitor_name",
-                "device"
+                "device",
+                "pvc"
               ]
             }
           }
@@ -1122,10 +818,10 @@
               "node": "Node",
               "pod": "Pod",
               "container": "Container",
-              "instance": "Instance",
               "cronjob": "CronJob",
-              "monitor_name": "Monitor",
-              "device": "Device"
+              "monitor_name": "Service",
+              "device": "Device",
+              "pvc": "PVC"
             },
             "indexByName": {
               "alertname": 0,
@@ -1155,7 +851,7 @@
         ]
       },
       "links": [],
-      "id": 14
+      "id": 10
     },
     {
       "type": "row",
@@ -1164,11 +860,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 12,
         "w": 24,
         "h": 1
       },
-      "id": 15
+      "id": 11
     },
     {
       "type": "table",
@@ -1180,9 +876,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 13,
         "w": 24,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -1232,7 +928,7 @@
         },
         {
           "refId": "F",
-          "expr": "max by (nodename) ((time() - node_boot_time_seconds) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
+          "expr": "max by (nodename) (node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) > 0",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1241,7 +937,7 @@
         },
         {
           "refId": "G",
-          "expr": "count by (nodename) (label_replace(kube_pod_info{node!=\"\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
+          "expr": "max by (nodename) ((time() - node_boot_time_seconds) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1250,7 +946,7 @@
         },
         {
           "refId": "H",
-          "expr": "max by (nodename, os_image) (label_replace(kube_node_info, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
+          "expr": "count by (nodename) (label_replace(kube_pod_info{node!=\"\"}, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1259,7 +955,7 @@
         },
         {
           "refId": "I",
-          "expr": "max by (nodename) (node_network_speed_bytes{device=~\"eno1|eth0\",instance!=\"rpi3\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) > 0",
+          "expr": "max by (nodename, os_image) (label_replace(kube_node_info, \"nodename\", \"$1\", \"node\", \"(.+)\"))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1400,7 +1096,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Disk (/var)"
+              "options": "Disk"
             },
             "properties": [
               {
@@ -1528,18 +1224,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Uptime"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dtdurations"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "Link"
             },
             "properties": [
@@ -1570,6 +1254,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              }
+            ]
           }
         ]
       },
@@ -1583,19 +1279,19 @@
           "options": {
             "excludeByName": {
               "Time": true,
-              "Value #H": true
+              "Value #I": true
             },
             "renameByName": {
               "nodename": "Host",
               "Value #A": "CPU",
               "Value #B": "Memory",
-              "Value #C": "Disk (/var)",
+              "Value #C": "Disk",
               "Value #D": "Hottest",
               "Value #E": "SSD wear",
-              "Value #F": "Uptime",
-              "Value #G": "Pods",
-              "os_image": "OS",
-              "Value #I": "Link"
+              "Value #F": "Link",
+              "Value #G": "Uptime",
+              "Value #H": "Pods",
+              "os_image": "OS"
             }
           }
         }
@@ -1613,7 +1309,7 @@
         "sortBy": []
       },
       "links": [],
-      "id": 16
+      "id": 12
     },
     {
       "type": "timeseries",
@@ -1625,7 +1321,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 19,
         "w": 8,
         "h": 8
       },
@@ -1681,12 +1377,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -1695,7 +1388,7 @@
         }
       },
       "links": [],
-      "id": 17
+      "id": 13
     },
     {
       "type": "timeseries",
@@ -1707,7 +1400,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 25,
+        "y": 19,
         "w": 8,
         "h": 8
       },
@@ -1763,12 +1456,9 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         },
         "tooltip": {
@@ -1777,7 +1467,7 @@
         }
       },
       "links": [],
-      "id": 18
+      "id": 14
     },
     {
       "type": "timeseries",
@@ -1789,7 +1479,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 25,
+        "y": 19,
         "w": 8,
         "h": 8
       },
@@ -1852,99 +1542,6 @@
       "transformations": [],
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 19
-    },
-    {
-      "type": "row",
-      "title": "Workloads (namespace filter applies)",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 33,
-        "w": 24,
-        "h": 1
-      },
-      "id": 20
-    },
-    {
-      "type": "timeseries",
-      "title": "CPU by namespace",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"}[$__rate_interval]))",
-          "legendFormat": "{{namespace}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 30,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
           "displayMode": "list",
           "placement": "bottom",
           "calcs": [],
@@ -1956,314 +1553,7 @@
         }
       },
       "links": [],
-      "id": 21
-    },
-    {
-      "type": "timeseries",
-      "title": "Memory by namespace",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 34,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (namespace) (container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"})",
-          "legendFormat": "{{namespace}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 30,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "axisBorderShow": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": [],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": [],
-      "id": 22
-    },
-    {
-      "type": "bargauge",
-      "title": "Restarts in range, top 10",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 42,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "topk(10, sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\"}[$__range]))) > 0",
-          "legendFormat": "{{namespace}}/{{pod}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "No restarts",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 3
-              },
-              {
-                "color": "red",
-                "value": 10
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto",
-        "minVizHeight": 16,
-        "maxVizHeight": 24,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "links": [],
-      "id": 23
-    },
-    {
-      "type": "bargauge",
-      "title": "PVC used, top 10",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 42,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "topk(10, 100 * kubelet_volume_stats_used_bytes{namespace=~\"$namespace\"} / kubelet_volume_stats_capacity_bytes{namespace=~\"$namespace\"})",
-          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 75
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto",
-        "minVizHeight": 16,
-        "maxVizHeight": 24,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "links": [],
-      "id": 24
-    },
-    {
-      "type": "bargauge",
-      "title": "Memory vs limit, top 10",
-      "description": "Containers closest to being OOM-killed.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 42,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "topk(10, 100 * max by (namespace, pod, container) (container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"}) / max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",resource=\"memory\"}))",
-          "legendFormat": "{{namespace}}/{{pod}} {{container}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series",
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "noValue": "No data",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 75
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "mappings": [],
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "transformations": [],
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto",
-        "minVizHeight": 16,
-        "maxVizHeight": 24,
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "links": [],
-      "id": 25
+      "id": 15
     }
   ]
 }
