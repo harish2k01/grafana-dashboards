@@ -24,32 +24,62 @@ deployment logic are kept outside this repository.
 |-- Applications/
 |   |-- argocd.json
 |   |-- cert-manager.json
+|   |-- databases.json            (generated)
 |   |-- qbittorrent.json
-|   `-- uptime-kuma.json
-|-- Server/
+|   |-- uptime-kuma.json
+|   `-- workload-reliability.json
+|-- Infra/
+|   |-- hardware-thermals.json    (generated)
+|   |-- homelab-overview.json     (generated)
+|   |-- network-edge.json         (generated)
+|   |-- prometheus-health.json    (generated, "Monitoring Stack")
 |   |-- proxmox.json
-|   `-- rpi3.json
-`-- README.md
+|   |-- rpi3.json
+|   `-- ssd-health.json           (generated)
+|-- Storage/
+|   |-- longhorn-monitoring.json
+|   `-- storage-backups.json      (generated)
+`-- scripts/
+    |-- build-dashboards.mjs
+    `-- lib.mjs
 ```
 
 ## Dashboard Categories
 
-### Applications
+### Homelab dashboards (generated)
 
-Dashboards for application and platform service monitoring.
+All link to each other from the dashboard header.
 
-- `argocd.json` - Argo CD application health, sync status, and operational
-  metrics.
-- `cert-manager.json` - cert-manager certificate and controller metrics.
-- `qbittorrent.json` - qBittorrent application and exporter metrics.
-- `uptime-kuma.json` - Uptime Kuma service availability and status metrics.
+- `Infra/homelab-overview.json` - start here: firing alerts, a per-host table
+  (CPU, memory, disk, hottest sensor, SSD wear, uptime, pods, Talos version),
+  Argo CD, Longhorn, Uptime Kuma, certificate expiry and per-namespace usage.
+- `Infra/hardware-thermals.json` - every temperature sensor against its own
+  max/critical limit, SSD temperature against the drive's rated limit, CPU
+  clocks and thermal throttling, hermes' AC adapter and battery, reboots and
+  unclean power losses, NIC speed and flaps, pressure stalls, and the Pi.
+- `Infra/ssd-health.json` - per-disk identity, SMART status, endurance used,
+  host writes per day, temperature, error counters, SATA attributes against
+  their thresholds, self-test results and report age.
+- `Storage/storage-backups.json` - Longhorn volumes and disks, PVC space and
+  inodes, NFS traffic to TrueNAS, CronJob last success, Velero and
+  CloudNativePG backups.
+- `Infra/network-edge.json` - Traefik requests, errors and latency per
+  backend, the Cloudflare tunnel, and CoreDNS.
+- `Applications/databases.json` - CloudNativePG clusters: size, connections,
+  throughput, cache hit ratio, long transactions, transaction ID age, WAL and
+  checkpoints.
+- `Infra/prometheus-health.json` - the monitoring itself: alert delivery,
+  Robusta, Prometheus memory, series, retention and rule failures, targets
+  down, and the Loki/Alloy log pipeline.
 
-### Server
+### Other dashboards
 
-Dashboards for host and infrastructure monitoring.
-
-- `proxmox.json` - Proxmox virtualization and node metrics.
-- `rpi3.json` - Raspberry Pi host metrics.
+- `Applications/argocd.json`, `cert-manager.json`, `qbittorrent.json`,
+  `uptime-kuma.json` - application dashboards.
+- `Applications/workload-reliability.json` - waiting reasons, restarts, OOM,
+  CPU throttling and replica shortfalls.
+- `Infra/proxmox.json`, `Infra/rpi3.json` - Proxmox host and Raspberry Pi.
+- `Storage/longhorn-monitoring.json` - Longhorn detail (Grafana v2 schema).
 
 ## Expected Datasources
 
@@ -74,67 +104,36 @@ for ConfigMap-based dashboard provisioning.
 
 ## Maintenance
 
-### SSD health
+### Generated dashboards
 
-`Infra/ssd-health.json` automatically repeats a section for each selected
-node/disk pair. Filters discover pairs from live inventory, so identical device
-names on different hosts stay separate and new disks need no dashboard edits.
-
-Each section focuses on SMART health, temperature, power-on hours, report
-freshness, disk identity, supported wear/lifetime readings, temperature and
-error trends, and selected SATA health attributes (raw, normalized, worst and
-threshold). Unsupported readings are omitted rather than filled with zero.
-SATA vendor values are not interpreted as universal remaining-life percentages.
-NVMe health/spare/endurance readings appear in the health table when reported.
-
-The homelab-ops extended collector retains complete read-only smartctl reports
-for troubleshooting; exhaustive report fields and text are not displayed in
-this overview. It must roll out before report freshness and supplemental
-readings populate. Datasource UID defaults to `prometheus`. Verify repeated
-sections and tables in live Grafana after Git Sync.
-
-Collection follows NFD-classified bare-metal hosts and discovers ATA/NVMe disks.
-VM hosts and Longhorn iSCSI volumes are excluded. Physical VM backing SSDs need
-monitoring on Proxmox. Missing telemetry remains unavailable, not healthy.
-
-### Operations dashboards
-
-Three dashboards are provided for the existing kube-prometheus-stack metrics:
-
-- `Infra/homelab-overview.json`: node readiness, pod health, resource demand,
-  PVC usage, node pressure and scrape availability.
-- `Applications/workload-reliability.json`: waiting reasons, restarts, last OOM
-  termination, resource demand, CPU throttling and deployment replica shortfalls.
-- `Infra/prometheus-health.json`: discovered targets, scrape duration, ingestion,
-  active series, rule failures, missed iterations and notification errors.
-
-These classic dashboard JSON files use stable UIDs and the existing Git Sync
-folders. Select a Prometheus datasource; its default UID is `prometheus`.
-Namespace filters apply to workload panels; infrastructure and target panels
-remain global. Intended for one cluster per datasource. No additional exporters,
-custom recording rules, Vault or External Secrets are required.
-
-Missing telemetry displays `No data`. OOM panels show the last termination reason,
-not an OOM event count. Target coverage only includes discovered targets.
-Prometheus notification errors cover delivery to Alertmanager, not downstream
-channels. Validate panels against live metrics after Git Sync imports them.
-
-Regenerate these three files after editing their source:
+The seven generated dashboards are written by `scripts/build-dashboards.mjs`
+(helpers in `scripts/lib.mjs`). Edit the script, then regenerate:
 
 ```powershell
-node scripts/build-operations-dashboards.mjs
+node scripts/build-dashboards.mjs
 ```
 
-Dashboard changes should be made through pull requests when possible. This
-makes dashboard JSON diffs reviewable and keeps accidental UI changes from
-silently replacing known-good dashboards.
+Do not edit the generated JSON by hand or save changes over it from the
+Grafana UI; the next build overwrites them.
 
-When updating dashboards:
+Conventions:
+
+- Host panels convert node-exporter's `instance` (IP:port) to the host name
+  with `node_uname_info`, and map SMART and Kubernetes `node` labels onto the
+  same `nodename` key, so every panel names hosts the same way.
+- apollo is a Proxmox VM; disk-wear and write-budget panels exclude it.
+- Datasource UID defaults to `prometheus`. UIDs are stable.
+- "No data" means the metric is not collected, not that things are healthy.
+
+Some panels depend on scrape targets added in homelab-ops: Traefik,
+cloudflared, CloudNativePG, Loki and Alloy (Network & Edge, Databases and the
+log panels), and Velero once it is installed.
+
+Dashboard changes should be made through pull requests. When updating:
 
 - keep dashboard UIDs stable unless replacing a dashboard intentionally
 - avoid committing secrets, credentials, tokens, or private URLs
 - keep datasource references consistent across dashboards
-- group new dashboards by service or ownership area
 - validate JSON before merging
 
 ## Validation
