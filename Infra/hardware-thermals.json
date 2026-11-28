@@ -106,7 +106,7 @@
         },
         "enable": true,
         "iconColor": "orange",
-        "expr": "changes(node_boot_time_seconds[2m]) > 0",
+        "expr": "changes((max by (instance) (node_boot_time_seconds{job=\"node-exporter\"}))[5m:1m]) > 0",
         "step": "60s",
         "titleFormat": "Reboot",
         "textFormat": "{{instance}} booted",
@@ -180,7 +180,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (nodename) (node_hwmon_temp_celsius * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "max by (nodename) (node_hwmon_temp_celsius * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "{{nodename}}",
           "instant": true,
           "range": false,
@@ -326,7 +326,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}} {{chip_name}} {{sensor}}",
           "instant": false,
           "range": true,
@@ -406,7 +406,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (nodename, chip_name, sensor) (node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "max by (nodename, chip_name, sensor) (node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -415,7 +415,7 @@
         },
         {
           "refId": "B",
-          "expr": "max by (nodename, chip_name, sensor) (node_hwmon_temp_max_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "max by (nodename, chip_name, sensor) (node_hwmon_temp_max_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -424,7 +424,7 @@
         },
         {
           "refId": "C",
-          "expr": "max by (nodename, chip_name, sensor) (node_hwmon_temp_crit_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "max by (nodename, chip_name, sensor) (node_hwmon_temp_crit_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -435,7 +435,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "No data",
+          "noValue": " ",
           "color": {
             "mode": "palette-classic"
           },
@@ -688,7 +688,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "node_thermal_zone_temp * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "node_thermal_zone_temp * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}} {{type}}",
           "instant": false,
           "range": true,
@@ -781,7 +781,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "avg by (nodename) (node_cpu_scaling_frequency_hertz * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}) / avg by (nodename) (node_cpu_scaling_frequency_max_hertz * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "avg by (nodename) (node_cpu_scaling_frequency_hertz * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) / avg by (nodename) (node_cpu_scaling_frequency_max_hertz * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -863,7 +863,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) (increase(node_cpu_core_throttles_total[1h]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}) + sum by (nodename) (increase(node_cpu_package_throttles_total[1h]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "sum by (nodename) (increase(node_cpu_core_throttles_total[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) + sum by (nodename) (increase(node_cpu_package_throttles_total[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -943,7 +943,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - avg by (nodename) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}))",
+          "expr": "100 * (1 - avg by (nodename) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1329,7 +1329,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(time() - node_boot_time_seconds) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "(time() - node_boot_time_seconds) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": true,
           "range": false,
@@ -1483,7 +1483,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "changes(node_boot_time_seconds[10m]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"} > 0",
+          "expr": "changes((max by (nodename) (node_boot_time_seconds{job=\"node-exporter\"} * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})))[10m:1m]) > 0",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1573,7 +1573,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "node_network_speed_bytes{device=~\"eno1|eth0\"} * 8 * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"} > 0",
+          "expr": "node_network_speed_bytes{device=~\"eno1|eth0\"} * 8 * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}) > 0",
           "legendFormat": "{{nodename}}",
           "instant": true,
           "range": false,
@@ -1642,7 +1642,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) (rate(node_network_receive_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}) * 8",
+          "expr": "sum by (nodename) (rate(node_network_receive_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) * 8",
           "legendFormat": "{{nodename}} in",
           "instant": false,
           "range": true,
@@ -1651,7 +1651,7 @@
         },
         {
           "refId": "B",
-          "expr": "-sum by (nodename) (rate(node_network_transmit_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}) * 8",
+          "expr": "-sum by (nodename) (rate(node_network_transmit_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})) * 8",
           "legendFormat": "{{nodename}} out",
           "instant": false,
           "range": true,
@@ -1728,7 +1728,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "increase(node_network_carrier_changes_total{device=~\"eno1|eth0\"}[1h]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "increase(node_network_carrier_changes_total{device=~\"eno1|eth0\"}[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1805,7 +1805,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) ((rate(node_network_receive_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_receive_drop_total{device=~\"eno1|eth0\"}[$__rate_interval])) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"})",
+          "expr": "sum by (nodename) ((rate(node_network_receive_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{device=~\"eno1|eth0\"}[$__rate_interval]) + rate(node_network_receive_drop_total{device=~\"eno1|eth0\"}[$__rate_interval])) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"}))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1895,7 +1895,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1975,7 +1975,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(node_pressure_memory_stalled_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "rate(node_pressure_memory_stalled_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -2055,7 +2055,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(node_pressure_io_stalled_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info{nodename=~\"$node\"}",
+          "expr": "rate(node_pressure_io_stalled_seconds_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=~\"$node\"})",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,

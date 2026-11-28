@@ -1,7 +1,7 @@
 // Generates the homelab dashboards from code so every panel shares the same
 // conventions (datasource variable, host naming, thresholds, links).
 //
-//   node scripts/build-dashboards.mjs
+//   node .scripts/build-dashboards.mjs
 //
 // Host panels use node_uname_info to turn node-exporter's IP:port instance into
 // the host name ("nodename"), and label_replace to map SMART/Kubernetes "node"
@@ -47,7 +47,10 @@ const overview = dashboard({
     stat('Most worn SSD', [q(`max(${WEAR_USED})`)], { unit: 'percent', thresholds: T.wear, desc: 'Highest endurance used across physical SSDs (NVMe percentage used, or 100 minus the SATA vendor wear value).' }),
     table('Firing alerts', [q('ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor"}')], {
       h: 8,
-      transformations: mergeTransforms({ alertname: 'Alert', severity: 'Severity', namespace: 'Namespace' }, { hide: ['Value', '__name__', 'alertstate', 'prometheus', 'job', 'endpoint', 'service', 'container', 'uid', 'metrics_path'] }),
+      transformations: [
+        { id: 'filterFieldsByName', options: { include: { names: ['alertname', 'severity', 'namespace', 'node', 'pod', 'container', 'instance', 'cronjob', 'monitor_name', 'device'] } } },
+        { id: 'organize', options: { renameByName: { alertname: 'Alert', severity: 'Severity', namespace: 'Namespace', node: 'Node', pod: 'Pod', container: 'Container', instance: 'Instance', cronjob: 'CronJob', monitor_name: 'Monitor', device: 'Device' }, indexByName: { alertname: 0, severity: 1, namespace: 2, node: 3, pod: 4 } } },
+      ],
       overrides: [colOverride('Severity', { 'custom.cellOptions': colorText, mappings: [{ type: 'value', options: { critical: { color: 'red', index: 0 }, warning: { color: 'orange', index: 1 }, info: { color: 'blue', index: 2 } } }] })],
       sortBy: [{ displayName: 'Severity', desc: false }],
       noValue: 'Nothing firing',
@@ -103,11 +106,11 @@ const hardware = dashboard({
     row('Temperatures'),
     stat('Hottest sensor per host', [q(`max by (nodename) (${hostSel('node_hwmon_temp_celsius')})`, '{{nodename}}')], { unit: 'celsius', thresholds: T.temp, w: 12, h: 5, colorMode: 'background' }),
     stat('SSD temperature', [q(`max by (nodename) (${asNodename('smartctl_device_temperature{temperature_type="current",node=~"$node"}')})`, '{{nodename}}')], { unit: 'celsius', thresholds: { mode: 'absolute', steps: [{ color: 'green', value: null }, { color: 'orange', value: 50 }, { color: 'red', value: 55 }] }, w: 12, h: 5, colorMode: 'background', desc: 'hermes’ SSD is rated to 55 °C.' }),
-    ts('All temperature sensors', [q(`node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * ${unameFor()}`, '{{nodename}} {{chip_name}} {{sensor}}')], { unit: 'celsius', w: 16, h: 9, legend: 'table', calcs: ['lastNotNull', 'max'] }),
+    ts('All temperature sensors', [q(`node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * ${unameFor()}`, '{{nodename}} {{chip_name}} {{sensor}}')], { unit: 'celsius', w: 16, h: 9, legend: 'table', calcs: ['lastNotNull', 'max'] }),
     table('Sensors against their limits', [
-      q(`max by (nodename, chip_name, sensor) (node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * ${unameFor()})`),
-      q(`max by (nodename, chip_name, sensor) (node_hwmon_temp_max_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * ${unameFor()})`),
-      q(`max by (nodename, chip_name, sensor) (node_hwmon_temp_crit_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names * ${unameFor()})`),
+      q(`max by (nodename, chip_name, sensor) (node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * ${unameFor()})`),
+      q(`max by (nodename, chip_name, sensor) (node_hwmon_temp_max_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * ${unameFor()})`),
+      q(`max by (nodename, chip_name, sensor) (node_hwmon_temp_crit_celsius * on (instance, chip) group_left (chip_name) max by (instance, chip, chip_name) (node_hwmon_chip_names) * ${unameFor()})`),
     ], {
       w: 8, h: 9,
       transformations: mergeTransforms({ nodename: 'Host', chip_name: 'Chip', sensor: 'Sensor', 'Value #A': 'Now', 'Value #B': 'Max', 'Value #C': 'Critical' }),
@@ -132,7 +135,7 @@ const hardware = dashboard({
       q(asNodename('max by (node) (smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count",node=~"$node"})'), '{{nodename}}'),
       q(asNodename('max by (node) (smartctl_extended_value{section="nvme_smart_health_information_log",field="unsafe_shutdowns",node=~"$node"})'), '{{nodename}}'),
     ], { stepped: true, fill: 0, w: 12, desc: 'Each step is a power cut or hard reset the SSD noticed.', calcs: ['lastNotNull', 'delta'] }),
-    ts('Reboots', [q(`changes(node_boot_time_seconds[10m]) * ${unameFor()} > 0`, '{{nodename}}')], { bars: true, w: 12, unit: 'short', desc: 'Also shown as orange annotations on every timeline.', legend: 'list', calcs: [] }),
+    ts('Reboots', [q(`changes((max by (nodename) (node_boot_time_seconds{job="node-exporter"} * ${unameFor()}))[10m:1m]) > 0`, '{{nodename}}')], { bars: true, w: 12, unit: 'short', desc: 'Also shown as orange annotations on every timeline.', legend: 'list', calcs: [] }),
     row('Network links'),
     stat('Link speed', [q(`node_network_speed_bytes{device=~"eno1|eth0"} * 8 * ${unameFor()} > 0`, '{{nodename}}')], { unit: 'bps', w: 6, h: 6, textMode: 'value_and_name', thresholds: { mode: 'absolute', steps: [{ color: 'orange', value: null }, { color: 'green', value: 1e9 }] }, desc: 'apollo is a VM and reports no speed.' }),
     ts('Throughput', [
@@ -437,7 +440,7 @@ const monitoring = dashboard({
     stat('Notification failures (24h)', [q('sum(increase(alertmanager_notifications_failed_total[24h])) or vector(0)')], { thresholds: T.zeroGood, decimals: 0 }),
     stat('Prometheus → Alertmanager errors (24h)', [q('sum(increase(prometheus_notifications_errors_total[24h])) or vector(0)')], { thresholds: T.zeroGood, decimals: 0 }),
     ts('Firing alerts by severity', [q('count by (severity) (ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor"})', '{{severity}}')], { w: 12, stack: true, fill: 40, overrides: [['critical', 'red'], ['warning', 'orange'], ['info', 'blue']].map(([n, c]) => colOverride(n, { color: { mode: 'fixed', fixedColor: c } })) }),
-    ts('Notifications sent and failed', [q('sum by (integration) (rate(alertmanager_notifications_total[$__rate_interval])) > 0', '{{integration}} sent'), q('sum by (integration) (rate(alertmanager_notifications_failed_total[$__rate_interval])) > 0', '{{integration}} failed')], { unit: 'short', w: 12 }),
+    ts('Notifications sent and failed', [q('sum by (integration) (increase(alertmanager_notifications_total{integration=~"webhook|discord"}[$__interval]))', '{{integration}} sent'), q('sum by (integration) (increase(alertmanager_notifications_failed_total{integration=~"webhook|discord"}[$__interval]))', '{{integration}} failed')], { unit: 'short', w: 12, bars: true, interval: '10m', desc: 'webhook = Robusta (then Discord); discord = the direct fallback receiver.' }),
     row('Prometheus'),
     stat('Targets up', [q('sum(up)', 'up'), q('count(up)', 'total')], { thresholds: T.text, textMode: 'value_and_name' }),
     stat('Targets down', [q('count(up == 0) or vector(0)')], { thresholds: T.zeroGoodWarn }),

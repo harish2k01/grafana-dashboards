@@ -106,7 +106,7 @@
         },
         "enable": true,
         "iconColor": "orange",
-        "expr": "changes(node_boot_time_seconds[2m]) > 0",
+        "expr": "changes((max by (instance) (node_boot_time_seconds{job=\"node-exporter\"}))[5m:1m]) > 0",
         "step": "60s",
         "titleFormat": "Reboot",
         "textFormat": "{{instance}} booted",
@@ -1031,7 +1031,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "Nothing firing",
+          "noValue": " ",
           "color": {
             "mode": "palette-classic"
           },
@@ -1094,29 +1094,45 @@
       },
       "transformations": [
         {
-          "id": "merge",
-          "options": {}
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "alertname",
+                "severity",
+                "namespace",
+                "node",
+                "pod",
+                "container",
+                "instance",
+                "cronjob",
+                "monitor_name",
+                "device"
+              ]
+            }
+          }
         },
         {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value": true,
-              "__name__": true,
-              "alertstate": true,
-              "prometheus": true,
-              "job": true,
-              "endpoint": true,
-              "service": true,
-              "container": true,
-              "uid": true,
-              "metrics_path": true
-            },
             "renameByName": {
               "alertname": "Alert",
               "severity": "Severity",
-              "namespace": "Namespace"
+              "namespace": "Namespace",
+              "node": "Node",
+              "pod": "Pod",
+              "container": "Container",
+              "instance": "Instance",
+              "cronjob": "CronJob",
+              "monitor_name": "Monitor",
+              "device": "Device"
+            },
+            "indexByName": {
+              "alertname": 0,
+              "severity": 1,
+              "namespace": 2,
+              "node": 3,
+              "pod": 4
             }
           }
         }
@@ -1171,7 +1187,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (nodename) (100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "max by (nodename) (100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1180,7 +1196,7 @@
         },
         {
           "refId": "B",
-          "expr": "max by (nodename) (100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "max by (nodename) (100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1189,7 +1205,7 @@
         },
         {
           "refId": "C",
-          "expr": "max by (nodename) (100 * (1 - node_filesystem_avail_bytes{mountpoint=~\"/|/var\",fstype=~\"xfs|ext4\"} / node_filesystem_size_bytes{mountpoint=~\"/|/var\",fstype=~\"xfs|ext4\"}) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "max by (nodename) (100 * (1 - node_filesystem_avail_bytes{mountpoint=~\"/|/var\",fstype=~\"xfs|ext4\"} / node_filesystem_size_bytes{mountpoint=~\"/|/var\",fstype=~\"xfs|ext4\"}) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1198,7 +1214,7 @@
         },
         {
           "refId": "D",
-          "expr": "max by (nodename) (node_hwmon_temp_celsius * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "max by (nodename) (node_hwmon_temp_celsius * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1216,7 +1232,7 @@
         },
         {
           "refId": "F",
-          "expr": "max by (nodename) ((time() - node_boot_time_seconds) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "max by (nodename) ((time() - node_boot_time_seconds) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1245,7 +1261,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "No data",
+          "noValue": " ",
           "color": {
             "mode": "palette-classic"
           },
@@ -1572,7 +1588,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - avg by (nodename) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info))",
+          "expr": "100 * (1 - avg by (nodename) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1654,7 +1670,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - max by (nodename) (node_memory_MemAvailable_bytes * on (instance) group_left (nodename) node_uname_info) / max by (nodename) (node_memory_MemTotal_bytes * on (instance) group_left (nodename) node_uname_info))",
+          "expr": "100 * (1 - max by (nodename) (node_memory_MemAvailable_bytes * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) / max by (nodename) (node_memory_MemTotal_bytes * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1736,7 +1752,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) (rate(node_network_receive_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) * 8",
+          "expr": "sum by (nodename) (rate(node_network_receive_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) * 8",
           "legendFormat": "{{nodename}} in",
           "instant": false,
           "range": true,
@@ -1745,7 +1761,7 @@
         },
         {
           "refId": "B",
-          "expr": "-sum by (nodename) (rate(node_network_transmit_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info) * 8",
+          "expr": "-sum by (nodename) (rate(node_network_transmit_bytes_total{device=~\"eno1|eth0\"}[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) * 8",
           "legendFormat": "{{nodename}} out",
           "instant": false,
           "range": true,
