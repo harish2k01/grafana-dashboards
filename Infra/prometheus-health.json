@@ -687,7 +687,7 @@
     {
       "type": "timeseries",
       "title": "Notifications sent and failed",
-      "description": "",
+      "description": "webhook = Robusta (then Discord); discord = the direct fallback receiver.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -701,7 +701,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (integration) (rate(alertmanager_notifications_total[$__rate_interval])) > 0",
+          "expr": "sum by (integration) (increase(alertmanager_notifications_total{integration=~\"webhook|discord\"}[$__interval]))",
           "legendFormat": "{{integration}} sent",
           "instant": false,
           "range": true,
@@ -710,7 +710,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (integration) (rate(alertmanager_notifications_failed_total[$__rate_interval])) > 0",
+          "expr": "sum by (integration) (increase(alertmanager_notifications_failed_total{integration=~\"webhook|discord\"}[$__interval]))",
           "legendFormat": "{{integration}} failed",
           "instant": false,
           "range": true,
@@ -736,7 +736,7 @@
           },
           "mappings": [],
           "custom": {
-            "drawStyle": "line",
+            "drawStyle": "bars",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
             "fillOpacity": 10,
@@ -755,6 +755,7 @@
         "overrides": []
       },
       "transformations": [],
+      "interval": "10m",
       "options": {
         "legend": {
           "displayMode": "table",
@@ -1970,7 +1971,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "All targets up",
+          "noValue": " ",
           "color": {
             "mode": "palette-classic"
           },

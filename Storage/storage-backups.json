@@ -862,7 +862,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "No data",
+          "noValue": " ",
           "color": {
             "mode": "palette-classic"
           },
@@ -1399,7 +1399,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) (rate(node_nfs_requests_total[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "sum by (nodename) (rate(node_nfs_requests_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1479,7 +1479,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (nodename) (rate(node_nfs_rpc_retransmissions_total[$__rate_interval]) * on (instance) group_left (nodename) node_uname_info)",
+          "expr": "sum by (nodename) (rate(node_nfs_rpc_retransmissions_total[$__rate_interval]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info))",
           "legendFormat": "{{nodename}}",
           "instant": false,
           "range": true,
@@ -1619,7 +1619,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "No data",
+          "noValue": " ",
           "color": {
             "mode": "palette-classic"
           },

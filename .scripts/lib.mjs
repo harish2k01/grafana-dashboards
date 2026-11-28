@@ -5,8 +5,10 @@ export const DS = { type: 'prometheus', uid: '${datasource}' };
 export const LOKI = { type: 'loki', uid: '${loki}' };
 
 // Map node-exporter's instance (IP:port) to the host name.
-export const UNAME = 'on (instance) group_left (nodename) node_uname_info';
-export const unameFor = (filter = 'nodename=~"$node"') => `on (instance) group_left (nodename) node_uname_info{${filter}}`;
+// max by() collapses duplicate node_uname_info series (pod restarts, label
+// changes) that would otherwise break the join over a time range.
+export const UNAME = 'on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)';
+export const unameFor = (filter = 'nodename=~"$node"') => `on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{${filter}})`;
 // Copy a "node" label into "nodename" so all host panels share one key.
 export const asNodename = (expr) => `label_replace(${expr}, "nodename", "$1", "node", "(.+)")`;
 
@@ -62,6 +64,7 @@ function base(type, title, targets, o) {
       overrides: o.overrides || [],
     },
     transformations: o.transformations || [],
+    ...(o.interval ? { interval: o.interval } : {}),
     options: o.options || {},
     links: o.links || [],
   };
@@ -121,8 +124,9 @@ export function bargauge(title, targets, o = {}) {
 
 export function table(title, targets, o = {}) {
   targets.forEach((t) => { t.instant = true; t.range = false; t.format = 'table'; });
+  // Table cells inherit noValue, so keep it blank; an empty table shows Grafana's own "No data".
   return base('table', title, targets, {
-    w: 24, h: 8, ...o,
+    w: 24, h: 8, ...o, noValue: ' ',
     custom: { align: 'auto', cellOptions: { type: 'auto' }, filterable: false, ...(o.custom || {}) },
     options: { showHeader: true, cellHeight: 'sm', footer: { show: false, reducer: ['sum'], fields: '' }, sortBy: o.sortBy || [] },
   });
@@ -191,7 +195,7 @@ export const LINKS = [
 
 export const REBOOT_ANNOTATION = {
   name: 'Node reboots', datasource: DS, enable: true, iconColor: 'orange',
-  expr: 'changes(node_boot_time_seconds[2m]) > 0', step: '60s',
+  expr: 'changes((max by (instance) (node_boot_time_seconds{job="node-exporter"}))[5m:1m]) > 0', step: '60s',
   titleFormat: 'Reboot', textFormat: '{{instance}} booted', useValueForTime: false,
 };
 

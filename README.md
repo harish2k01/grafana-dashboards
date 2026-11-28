@@ -40,7 +40,7 @@ deployment logic are kept outside this repository.
 |-- Storage/
 |   |-- longhorn-monitoring.json
 |   `-- storage-backups.json      (generated)
-`-- scripts/
+`-- .scripts/
     |-- build-dashboards.mjs
     `-- lib.mjs
 ```
@@ -111,11 +111,11 @@ for ConfigMap-based dashboard provisioning.
 
 ### Generated dashboards
 
-The eight generated dashboards are written by `scripts/build-dashboards.mjs`
-(helpers in `scripts/lib.mjs`). Edit the script, then regenerate:
+The eight generated dashboards are written by `.scripts/build-dashboards.mjs`
+(helpers in `.scripts/lib.mjs`). Edit the script, then regenerate:
 
 ```powershell
-node scripts/build-dashboards.mjs
+node .scripts/build-dashboards.mjs
 ```
 
 Do not edit the generated JSON by hand or save changes over it from the
