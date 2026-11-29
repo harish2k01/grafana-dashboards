@@ -571,7 +571,7 @@
     {
       "type": "stat",
       "title": "Dropped by Vector (24h)",
-      "description": "Talos log events Vector discarded, usually because Loki was unreachable.",
+      "description": "Talos log events Vector failed to deliver, usually because Loki was unreachable. A burst right after Vector restarts is Talos replaying lines Loki already has.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -585,7 +585,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(increase(vector_buffer_discarded_events_total[24h])) or vector(0)) + (sum(increase(vector_component_discarded_events_total[24h])) or vector(0))",
+          "expr": "(sum(increase(vector_buffer_discarded_events_total[24h])) or vector(0)) + (sum(increase(vector_component_discarded_events_total{intentional=\"false\"}[24h])) or vector(0))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -609,7 +609,7 @@
                 "value": null
               },
               {
-                "color": "red",
+                "color": "orange",
                 "value": 1
               }
             ]
