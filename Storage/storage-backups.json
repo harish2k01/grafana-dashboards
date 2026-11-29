@@ -866,7 +866,7 @@
     },
     {
       "type": "row",
-      "title": "PVCs",
+      "title": "Who is writing (disk wear)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -878,6 +878,256 @@
       "id": 10
     },
     {
+      "type": "timeseries",
+      "title": "Writes per disk",
+      "description": "Bytes written per day (1-hour rolling rate). apollo is a VM: its writes land on the Proxmox host’s SSD. The Pi writes to its SD card. Above the dashed 50 GB/day line a consumer SSD wears out within a few years.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (nodename, device) (rate(node_disk_written_bytes_total{device=~\"sda|nvme0n1|mmcblk0\"}[1h]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info)) * 86400",
+          "legendFormat": "{{nodename}} {{device}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 50000000000
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisBorderShow": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "links": [],
+      "id": 11
+    },
+    {
+      "type": "bargauge",
+      "title": "Volumes writing the most",
+      "description": "Average bytes per day an app writes to its Longhorn volume over the selected range. Longhorn writes each byte once per replica, so the disks see 2× this.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(12, avg_over_time(longhorn_volume_write_throughput[$__range])) * 86400",
+          "legendFormat": "{{pvc_namespace}}/{{pvc}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "decimals": 1,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 10000000000
+              },
+              {
+                "color": "red",
+                "value": 25000000000
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "links": [],
+      "id": 12
+    },
+    {
+      "type": "bargauge",
+      "title": "Pods writing the most",
+      "description": "Average bytes per day each pod writes, to its volumes and to the node disk (container layer, emptyDir, logs). Longhorn’s own replica traffic is left out.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(12, sum by (namespace, pod) (rate(container_fs_writes_bytes_total{container!=\"\",namespace!=\"longhorn-system\"}[$__range]))) * 86400",
+          "legendFormat": "{{namespace}}/{{pod}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "decimals": 1,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 10000000000
+              },
+              {
+                "color": "red",
+                "value": 25000000000
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "links": [],
+      "id": 13
+    },
+    {
+      "type": "row",
+      "title": "PVCs",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "id": 14
+    },
+    {
       "type": "bargauge",
       "title": "PVC space used, top 15",
       "description": "",
@@ -887,7 +1137,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 39,
         "w": 12,
         "h": 10
       },
@@ -952,7 +1202,7 @@
         }
       },
       "links": [],
-      "id": 11
+      "id": 15
     },
     {
       "type": "bargauge",
@@ -964,7 +1214,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 39,
         "w": 12,
         "h": 10
       },
@@ -1028,7 +1278,7 @@
         }
       },
       "links": [],
-      "id": 12
+      "id": 16
     },
     {
       "type": "row",
@@ -1037,11 +1287,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 49,
         "w": 24,
         "h": 1
       },
-      "id": 13
+      "id": 17
     },
     {
       "type": "timeseries",
@@ -1053,7 +1303,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 50,
         "w": 12,
         "h": 6
       },
@@ -1118,7 +1368,7 @@
         }
       },
       "links": [],
-      "id": 14
+      "id": 18
     },
     {
       "type": "timeseries",
@@ -1130,7 +1380,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 50,
         "w": 12,
         "h": 6
       },
@@ -1195,7 +1445,7 @@
         }
       },
       "links": [],
-      "id": 15
+      "id": 19
     },
     {
       "type": "row",
@@ -1204,11 +1454,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 56,
         "w": 24,
         "h": 1
       },
-      "id": 16
+      "id": 20
     },
     {
       "type": "table",
@@ -1220,7 +1470,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 57,
         "w": 16,
         "h": 7
       },
@@ -1383,7 +1633,7 @@
         "sortBy": []
       },
       "links": [],
-      "id": 17
+      "id": 21
     },
     {
       "type": "stat",
@@ -1395,7 +1645,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 39,
+        "y": 57,
         "w": 8,
         "h": 7
       },
@@ -1452,7 +1702,7 @@
         "orientation": "auto"
       },
       "links": [],
-      "id": 18
+      "id": 22
     }
   ]
 }
