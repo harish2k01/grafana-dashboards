@@ -202,6 +202,7 @@ export const LINKS = [
   ['Network & Edge', 'network-edge'],
   ['Databases', 'databases'],
   ['Logs', 'logs'],
+  ['Talos System', 'talos-system'],
   ['Monitoring Stack', 'prometheus-health'],
 ].map(([title, uid]) => ({ title, url: `/d/${uid}`, type: 'link', targetBlank: false, includeVars: false, keepTime: true }));
 

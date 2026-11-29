@@ -82,6 +82,14 @@
       "targetBlank": false,
       "includeVars": false,
       "keepTime": true
+    },
+    {
+      "title": "Talos System",
+      "url": "/d/talos-system",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
     }
   ],
   "annotations": {
