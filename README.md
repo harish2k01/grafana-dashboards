@@ -19,32 +19,41 @@ deployment logic are kept outside this repository.
 
 ## Contents
 
+Folders follow the layers of the cluster. Overview sits at the top level as the
+place to start.
+
 ```text
 .
+|-- homelab-overview.json         (generated, "Overview")
+|-- Hardware/
+|   |-- hardware-thermals.json    (generated, "Hardware")
+|   |-- ssd-health.json           (generated)
+|   |-- talos-system.json         (generated)
+|   |-- proxmox.json
+|   `-- rpi3.json
+|-- Storage/
+|   |-- storage-backups.json      (generated)
+|   |-- databases.json            (generated)
+|   `-- longhorn-monitoring.json
+|-- Network/
+|   |-- network-edge.json         (generated)
+|   `-- cert-manager.json
 |-- Applications/
 |   |-- applications.json         (generated)
-|   |-- argocd.json
-|   |-- cert-manager.json
-|   |-- databases.json            (generated)
 |   |-- logs.json                 (generated)
-|   |-- qbittorrent.json
-|   `-- uptime-kuma.json
-|-- Infra/
-|   |-- hardware-thermals.json    (generated, "Hardware")
-|   |-- homelab-overview.json     (generated)
-|   |-- network-edge.json         (generated)
+|   |-- argocd.json
+|   `-- qbittorrent.json
+|-- Monitoring/
 |   |-- prometheus-health.json    (generated, "Monitoring Stack")
-|   |-- proxmox.json
-|   |-- rpi3.json
-|   |-- ssd-health.json           (generated)
-|   `-- talos-system.json         (generated)
-|-- Storage/
-|   |-- longhorn-monitoring.json
-|   `-- storage-backups.json      (generated)
+|   `-- uptime-kuma.json
 `-- .scripts/
     |-- build-dashboards.mjs
     `-- lib.mjs
 ```
+
+The kube-prometheus-stack dashboards (API server, kubelet, compute resources,
+node exporter and so on) are provisioned by the chart into a separate
+"Kubernetes" folder and are not part of this repository.
 
 ## Dashboard Categories
 
@@ -54,23 +63,24 @@ Each answers one question and links to the others from its header.
 
 | Dashboard | Question it answers |
 |---|---|
-| `Infra/homelab-overview.json` | Is anything wrong right now? Status counts, firing alerts, a per-host table (CPU, memory, disk, hottest sensor, SSD wear, link speed, uptime, OS) and host trends. |
+| `homelab-overview.json` | Is anything wrong right now? Status counts, firing alerts, a per-host table (CPU, memory, disk, hottest sensor, SSD wear, link speed, uptime, OS) and host trends. |
+| `Hardware/hardware-thermals.json` | Are the machines healthy? Temperatures against each sensor's limits, SSD temperature, throttling, mains power and battery, unclean power losses, link speed, throughput, link drops, pressure stalls, the Raspberry Pi. |
+| `Hardware/ssd-health.json` | Are the disks wearing out or erroring? Endurance, writes per day, temperature, error counters, SATA attributes, SATA and NVMe self-test logs. |
+| `Hardware/talos-system.json` | What is the OS layer doing? Talos service logs (kubelet, etcd, containerd, machined) and kernel messages per node: volume, errors, disk errors and hung tasks, etcd warnings, and searchable logs. |
+| `Storage/storage-backups.json` | Is storage healthy and backed up? Longhorn volumes and disks, days until full, PVC space and growth, who is writing, NFS to TrueNAS, CronJob success, Velero. |
+| `Storage/databases.json` | CloudNativePG clusters: size, connections, throughput, cache, long transactions, WAL. |
+| `Network/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
 | `Applications/applications.json` | Are my apps up, fast and stable? Uptime Kuma status, uptime and response time per service, services with downtime, Traefik requests/errors/latency per app, pods with problems, restarts, memory headroom, CPU throttling. |
-| `Infra/hardware-thermals.json` | Are the machines healthy? Temperatures against each sensor's limits, SSD temperature, throttling, mains power and battery, unclean power losses, link speed, throughput, link drops, pressure stalls, the Raspberry Pi. |
-| `Infra/ssd-health.json` | Are the disks wearing out or erroring? Endurance, writes per day, temperature, error counters, SATA attributes, SATA and NVMe self-test logs. |
-| `Storage/storage-backups.json` | Is storage healthy and backed up? Longhorn volumes and disks, days until full, PVC space and growth, NFS to TrueNAS, CronJob success, Velero. |
-| `Infra/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
-| `Applications/databases.json` | CloudNativePG clusters: size, connections, throughput, cache, long transactions, WAL. |
 | `Applications/logs.json` | Pod log volume, noisy pods, error lines, and a searchable log view (Loki). |
-| `Infra/talos-system.json` | What is the OS layer doing? Talos service logs (kubelet, etcd, containerd, machined) and kernel messages per node: volume, errors, disk errors and hung tasks, etcd warnings, and searchable logs. |
-| `Infra/prometheus-health.json` | Is the monitoring working? Alert delivery, alert history, Prometheus health and retention, Loki/Alloy. |
+| `Monitoring/prometheus-health.json` | Is the monitoring working? Alert delivery, alert history, Prometheus health and retention, Loki/Alloy. |
 
 ### Other dashboards
 
-- `Applications/argocd.json`, `cert-manager.json`, `qbittorrent.json`,
-  `uptime-kuma.json` - application detail dashboards.
-- `Infra/proxmox.json`, `Infra/rpi3.json` - Proxmox host and Raspberry Pi detail.
+- `Hardware/proxmox.json`, `Hardware/rpi3.json` - Proxmox host and Raspberry Pi detail.
 - `Storage/longhorn-monitoring.json` - Longhorn detail (Grafana v2 schema).
+- `Network/cert-manager.json` - certificate detail.
+- `Applications/argocd.json`, `Applications/qbittorrent.json` - application detail.
+- `Monitoring/uptime-kuma.json` - uptime, latency and certificates from Uptime Kuma.
 
 ## Expected Datasources
 

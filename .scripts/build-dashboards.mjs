@@ -610,14 +610,14 @@ const talos = dashboard({
 });
 
 for (const [path, dash] of [
-  ['Infra/homelab-overview.json', overview],
-  ['Infra/talos-system.json', talos],
-  ['Infra/hardware-thermals.json', hardware],
-  ['Infra/ssd-health.json', ssd],
-  ['Infra/network-edge.json', network],
-  ['Infra/prometheus-health.json', monitoring],
+  ['homelab-overview.json', overview],
+  ['Hardware/talos-system.json', talos],
+  ['Hardware/hardware-thermals.json', hardware],
+  ['Hardware/ssd-health.json', ssd],
+  ['Network/network-edge.json', network],
+  ['Monitoring/prometheus-health.json', monitoring],
   ['Storage/storage-backups.json', storage],
-  ['Applications/databases.json', databases],
+  ['Storage/databases.json', databases],
   ['Applications/applications.json', applications],
   ['Applications/logs.json', logsDash],
 ]) {
