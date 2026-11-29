@@ -269,9 +269,15 @@ const ssd = dashboard({
 });
 
 // ----------------------------------------------------------- Storage & Backups
-// Days until full from the 7-day growth trend; capped at a year, and empty
-// when usage is flat or shrinking.
-const daysUntilFull = (used, cap, by) => `clamp_max((max by (${by}) (${cap}) - max by (${by}) (${used})) / (max by (${by}) (deriv(${used}[7d])) > 0) / 86400, 365)`;
+// Days until full from the 7-day growth trend; only things that fill within a
+// year are shown, so the panel is empty when nothing is a concern.
+// Series are aggregated before the trend is taken: a volume that moves to
+// another node starts a new series, and a per-series trend over a short series
+// is wildly wrong.
+const daysUntilFull = (used, cap, by) => `(max by (${by}) (${cap}) - max by (${by}) (${used})) / (deriv((max by (${by}) (${used}))[7d:1h]) > 0) / 86400 < 365`;
+// New PVCs (for example right after a database migration) look like they grow
+// explosively while their data is copied in; only trend PVCs older than 3 days.
+const PVC_SETTLED = ' and on (namespace, persistentvolumeclaim) (time() - max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created) > 3 * 86400)';
 const storage = dashboard({
   uid: 'storage-backups',
   title: 'Homelab / Storage & Backups',
@@ -285,7 +291,7 @@ const storage = dashboard({
     stat('Storage nodes ready', [q('sum(longhorn_node_status{condition="ready"})', 'ready'), q('count(longhorn_node_status{condition="ready"})', 'of')], { w: 6, textMode: 'value_and_name', thresholds: T.text }),
     stat('Volumes backed up', [q('count(longhorn_volume_last_backup_at > 0) or vector(0)')], { w: 6, thresholds: T.text, desc: 'Volumes with at least one Longhorn backup. 0 until a backup target is configured.' }),
     bargauge('Disk used per node', [q('100 * longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes', '{{node}}')], { unit: 'percent', min: 0, max: 100, thresholds: T.pct, w: 8, h: 6 }),
-    bargauge('Days until disk full', [q(daysUntilFull('longhorn_disk_usage_bytes', 'longhorn_disk_capacity_bytes', 'node'), '{{node}}')], { unit: 'd', w: 8, h: 6, decimals: 0, thresholds: STEPS([['red', null], ['orange', 30], ['green', 90]]), noValue: 'Not growing', desc: 'At the last 7 days’ growth rate.' }),
+    bargauge('Days until disk full', [q(daysUntilFull('longhorn_disk_usage_bytes', 'longhorn_disk_capacity_bytes', 'node'), '{{node}}')], { unit: 'd', w: 8, h: 6, decimals: 0, thresholds: STEPS([['red', null], ['orange', 30], ['green', 90]]), noValue: 'No disk fills within a year', desc: 'At the last 7 days’ growth rate.' }),
     ts('Disk used per node', [q('longhorn_disk_usage_bytes', '{{node}}'), q('longhorn_disk_capacity_bytes', '{{node}} capacity')], { unit: 'bytes', w: 8, h: 6, legend: 'list', calcs: [], overrides: [{ matcher: { id: 'byRegexp', options: '.*capacity' }, properties: [{ id: 'custom.lineStyle', value: { fill: 'dash', dash: [10, 10] } }, { id: 'custom.fillOpacity', value: 0 }] }] }),
     table('Volumes', [
       q('max by (pvc_namespace, pvc, node) (longhorn_volume_capacity_bytes)'),
@@ -304,11 +310,11 @@ const storage = dashboard({
     }),
     row('Who is writing (disk wear)'),
     ts('Writes per disk', [q(`sum by (nodename, device) (rate(node_disk_written_bytes_total{device=~"sda|nvme0n1|mmcblk0"}[1h]) * ${UNAME}) * 86400`, '{{nodename}} {{device}}')], { unit: 'decbytes', w: 24, h: 7, legend: 'table', calcs: ['lastNotNull', 'mean', 'max'], thresholds: STEPS([['green', null], ['red', 50e9]]), thresholdLines: true, customExtra: { thresholdsStyle: { mode: 'dashed' } }, desc: 'Bytes written per day (1-hour rolling rate). apollo is a VM: its writes land on the Proxmox host’s SSD. The Pi writes to its SD card. Above the dashed 50 GB/day line a consumer SSD wears out within a few years.' }),
-    bargauge('Volumes writing the most', [q('topk(12, avg_over_time(longhorn_volume_write_throughput[$__range])) * 86400', '{{pvc_namespace}}/{{pvc}}')], { unit: 'decbytes', w: 12, h: 10, decimals: 1, thresholds: STEPS([['green', null], ['orange', 10e9], ['red', 25e9]]), desc: 'Average bytes per day an app writes to its Longhorn volume over the selected range. Longhorn writes each byte once per replica, so the disks see 2× this.' }),
+    bargauge('Volumes writing the most', [q('topk(12, avg_over_time((sum by (pvc_namespace, pvc) (longhorn_volume_write_throughput))[$__range:5m])) * 86400', '{{pvc_namespace}}/{{pvc}}')], { unit: 'decbytes', w: 12, h: 10, decimals: 1, thresholds: STEPS([['green', null], ['orange', 10e9], ['red', 25e9]]), desc: 'Average bytes per day an app writes to its Longhorn volume over the selected range. Longhorn writes each byte once per replica, so the disks see 2× this.' }),
     bargauge('Pods writing the most', [q('topk(12, sum by (namespace, pod) (rate(container_fs_writes_bytes_total{container!="",namespace!="longhorn-system"}[$__range]))) * 86400', '{{namespace}}/{{pod}}')], { unit: 'decbytes', w: 12, h: 10, decimals: 1, thresholds: STEPS([['green', null], ['orange', 10e9], ['red', 25e9]]), desc: 'Average bytes per day each pod writes, to its volumes and to the node disk (container layer, emptyDir, logs). Longhorn’s own replica traffic is left out.' }),
     row('PVCs'),
     bargauge('PVC space used, top 15', [q('topk(15, 100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes)', '{{namespace}}/{{persistentvolumeclaim}}')], { unit: 'percent', min: 0, max: 100, thresholds: T.pct, w: 12, h: 10 }),
-    bargauge('PVCs filling up (days until full)', [q(`bottomk(15, ${daysUntilFull('kubelet_volume_stats_used_bytes', 'kubelet_volume_stats_capacity_bytes', 'namespace, persistentvolumeclaim')})`, '{{namespace}}/{{persistentvolumeclaim}}')], { unit: 'd', w: 12, h: 10, decimals: 0, thresholds: STEPS([['red', null], ['orange', 30], ['green', 90]]), noValue: 'No PVC is growing', desc: 'PVCs that are growing, soonest to fill first, at the last 7 days’ rate.' }),
+    bargauge('PVCs filling up (days until full)', [q(`bottomk(15, ${daysUntilFull('kubelet_volume_stats_used_bytes', 'kubelet_volume_stats_capacity_bytes', 'namespace, persistentvolumeclaim')}${PVC_SETTLED})`, '{{namespace}}/{{persistentvolumeclaim}}')], { unit: 'd', w: 12, h: 10, decimals: 0, thresholds: STEPS([['red', null], ['orange', 30], ['green', 90]]), noValue: 'No PVC fills within a year', desc: 'PVCs that are growing, soonest to fill first, at the last 7 days’ rate. PVCs younger than 3 days are left out while their initial data settles.' }),
     row('NFS (TrueNAS 10.10.10.104)'),
     ts('NFS requests', [q(`sum by (nodename) (rate(node_nfs_requests_total[$__rate_interval]) * ${UNAME})`, '{{nodename}}')], { unit: 'reqps', w: 12, h: 6, legend: 'list', calcs: [], desc: 'Immich, the media library and Syncthing use NFS.' }),
     ts('NFS retransmissions', [q(`sum by (nodename) (rate(node_nfs_rpc_retransmissions_total[$__rate_interval]) * ${UNAME})`, '{{nodename}}')], { unit: 'reqps', w: 12, h: 6, legend: 'list', calcs: [], desc: 'Anything above zero means TrueNAS or the network is not keeping up.' }),

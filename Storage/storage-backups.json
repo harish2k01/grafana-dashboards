@@ -496,7 +496,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "clamp_max((max by (node) (longhorn_disk_capacity_bytes) - max by (node) (longhorn_disk_usage_bytes)) / (max by (node) (deriv(longhorn_disk_usage_bytes[7d])) > 0) / 86400, 365)",
+          "expr": "(max by (node) (longhorn_disk_capacity_bytes) - max by (node) (longhorn_disk_usage_bytes)) / (deriv((max by (node) (longhorn_disk_usage_bytes))[7d:1h]) > 0) / 86400 < 365",
           "legendFormat": "{{node}}",
           "instant": true,
           "range": false,
@@ -508,7 +508,7 @@
         "defaults": {
           "unit": "d",
           "decimals": 0,
-          "noValue": "Not growing",
+          "noValue": "No disk fills within a year",
           "color": {
             "mode": "thresholds"
           },
@@ -979,7 +979,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(12, avg_over_time(longhorn_volume_write_throughput[$__range])) * 86400",
+          "expr": "topk(12, avg_over_time((sum by (pvc_namespace, pvc) (longhorn_volume_write_throughput))[$__range:5m])) * 86400",
           "legendFormat": "{{pvc_namespace}}/{{pvc}}",
           "instant": true,
           "range": false,
@@ -1207,7 +1207,7 @@
     {
       "type": "bargauge",
       "title": "PVCs filling up (days until full)",
-      "description": "PVCs that are growing, soonest to fill first, at the last 7 days’ rate.",
+      "description": "PVCs that are growing, soonest to fill first, at the last 7 days’ rate. PVCs younger than 3 days are left out while their initial data settles.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1221,7 +1221,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "bottomk(15, clamp_max((max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes) - max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes)) / (max by (namespace, persistentvolumeclaim) (deriv(kubelet_volume_stats_used_bytes[7d])) > 0) / 86400, 365))",
+          "expr": "bottomk(15, (max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes) - max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes)) / (deriv((max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes))[7d:1h]) > 0) / 86400 < 365 and on (namespace, persistentvolumeclaim) (time() - max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_created) > 3 * 86400))",
           "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
           "instant": true,
           "range": false,
@@ -1233,7 +1233,7 @@
         "defaults": {
           "unit": "d",
           "decimals": 0,
-          "noValue": "No PVC is growing",
+          "noValue": "No PVC fills within a year",
           "color": {
             "mode": "thresholds"
           },
