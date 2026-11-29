@@ -562,8 +562,56 @@ const logsDash = dashboard({
   ],
 });
 
+// ------------------------------------------------------------- Talos System
+// Talos's own service logs (machined, kubelet, etcd, containerd, apid, ...)
+// and kernel messages. Vector on each node receives them from Talos, sends the
+// lines to Loki as job="talos" with node/service/level labels, and exposes
+// talos_* counters to Prometheus. The log line itself is JSON with a msg field.
+const TALOS_ERR = 'err.*|crit.*|alert|emerg|fatal|panic';
+const TALOS_WARN = `warn.*|${TALOS_ERR}`;
+const TSEL = '{job="talos", node=~"$node", service=~"$service", service!="kernel"}';
+const KSEL = '{job="talos", node=~"$node", service="kernel"}';
+const MSG = '| json | line_format "{{.msg}}"';
+const tsel = (extra = '') => `node=~"$node"${extra}`;
+const talos = dashboard({
+  uid: 'talos-system',
+  title: 'Homelab / Talos System',
+  description: 'What the OS layer on each node is doing: Talos service logs (kubelet, etcd, containerd, machined) and kernel messages, collected by Vector.',
+  tags: ['talos', 'logs'],
+  vars: [
+    LOKI_VAR,
+    lokiVar('node', 'Node', 'label_values({job="talos"}, node)'),
+    lokiVar('service', 'Service', 'label_values({job="talos", node=~"$node", service!="kernel"}, service)'),
+    { name: 'search', label: 'Search text', type: 'textbox', query: '', current: { text: '', value: '' } },
+  ],
+  annotations: [REBOOT_ANNOTATION],
+  time: 'now-24h',
+  panels: [
+    row('Right now'),
+    stat('Kernel storage errors (24h)', [q(`sum(increase(talos_kernel_storage_errors_total{${tsel()}}[24h])) or vector(0)`)], { thresholds: T.zeroGood, decimals: 0, colorMode: 'background', desc: 'Kernel lines about I/O errors, NVMe timeouts or resets, and XFS/ext4 errors. Any is worth a look.' }),
+    stat('Hung tasks (24h)', [q(`sum(increase(talos_kernel_hung_tasks_total{${tsel()}}[24h])) or vector(0)`)], { thresholds: T.zeroGoodWarn, decimals: 0, colorMode: 'background', desc: 'A process stuck for over 2 minutes, or a CPU soft lockup. Usually stalled storage.' }),
+    stat('Service errors (1h)', [q(`sum(increase(talos_log_lines_total{${tsel(`, service!="kernel", level=~"${TALOS_ERR}"`)}}[1h])) or vector(0)`)], { thresholds: T.zeroGoodWarn, decimals: 0, desc: 'Error-level lines from Talos services. A few are normal; a burst is not.' }),
+    stat('Nodes sending logs', [q('count(sum by (node) (increase(talos_log_lines_total[15m])) > 0) or vector(0)')], { thresholds: STEPS([['red', null], ['orange', 1], ['green', 4]]), decimals: 0, desc: 'Nodes whose Talos logs reached Vector in the last 15 minutes. 4 means all of them.' }),
+    stat('Vector pods ready', [q('max(kube_daemonset_status_number_ready{namespace="monitoring", daemonset="vector"}) or vector(0)')], { thresholds: STEPS([['red', null], ['orange', 1], ['green', 4]]), decimals: 0, desc: 'One Vector pod per node receives that node’s Talos logs.' }),
+    stat('Dropped by Vector (24h)', [q('(sum(increase(vector_buffer_discarded_events_total[24h])) or vector(0)) + (sum(increase(vector_component_discarded_events_total[24h])) or vector(0))')], { thresholds: T.zeroGood, decimals: 0, desc: 'Talos log events Vector discarded, usually because Loki was unreachable.' }),
+    row('Volume and errors'),
+    ts('Log lines by service', [q(`sum by (service) (increase(talos_log_lines_total{${tsel(', service=~"$service|kernel"')}}[$__interval]))`, '{{service}}')], { bars: true, stack: true, fill: 80, interval: '5m', legend: 'list', calcs: [], desc: 'A sudden jump usually means a service is retrying or crash-looping.' }),
+    ts('Errors and warnings by node and service', [q(`sum by (node, service) (increase(talos_log_lines_total{${tsel(`, service=~"$service|kernel", level=~"${TALOS_WARN}"`)}}[$__interval])) > 0`, '{{node}} {{service}}')], { bars: true, stack: true, fill: 80, interval: '5m', legend: 'list', calcs: [], noValue: 'No errors or warnings' }),
+    ts('Kernel storage errors and hung tasks', [q(`sum by (node) (increase(talos_kernel_storage_errors_total{${tsel()}}[$__interval])) > 0`, '{{node}} storage errors'), q(`sum by (node) (increase(talos_kernel_hung_tasks_total{${tsel()}}[$__interval])) > 0`, '{{node}} hung tasks')], { bars: true, interval: '5m', legend: 'list', calcs: [], noValue: 'None', desc: 'Same matches as the TalosKernelStorageErrors and TalosKernelHungTask alerts.' }),
+    bargauge('Noisiest services in range', [lq(`topk(15, sum by (node, service) (count_over_time({job="talos", node=~"$node"} [$__range])))`, '{{node}} {{service}}', true)], { ds: LOKI, w: 12, thresholds: { mode: 'absolute', steps: [{ color: 'blue', value: null }] }, decimals: 0 }),
+    row('Kernel'),
+    logs('Kernel warnings and errors', `${KSEL.replace('}', `, level=~"${TALOS_WARN}"}`)} |~ "(?i)$search" ${MSG}`, { h: 10, desc: 'Kernel messages at warning level or worse. Open a line for its facility and priority.' }),
+    logs('All kernel messages', `${KSEL} |~ "(?i)$search" ${MSG}`, { h: 12 }),
+    row('Talos services'),
+    logs('Service errors and warnings', `${TSEL.replace('}', `, level=~"${TALOS_WARN}"}`)} |~ "(?i)$search" ${MSG}`, { h: 12 }),
+    logs('etcd warnings (zeus)', `{job="talos", service="etcd", level=~"${TALOS_WARN}"} |~ "(?i)$search" ${MSG}`, { h: 8, desc: 'Slow disk syncs ("slow fdatasync", "apply request took too long") show up here before etcd falls over.' }),
+    logs('All service logs (node, service and search filters apply)', `${TSEL} |~ "(?i)$search" ${MSG}`, { h: 16 }),
+  ],
+});
+
 for (const [path, dash] of [
   ['Infra/homelab-overview.json', overview],
+  ['Infra/talos-system.json', talos],
   ['Infra/hardware-thermals.json', hardware],
   ['Infra/ssd-health.json', ssd],
   ['Infra/network-edge.json', network],

@@ -36,7 +36,8 @@ deployment logic are kept outside this repository.
 |   |-- prometheus-health.json    (generated, "Monitoring Stack")
 |   |-- proxmox.json
 |   |-- rpi3.json
-|   `-- ssd-health.json           (generated)
+|   |-- ssd-health.json           (generated)
+|   `-- talos-system.json         (generated)
 |-- Storage/
 |   |-- longhorn-monitoring.json
 |   `-- storage-backups.json      (generated)
@@ -61,6 +62,7 @@ Each answers one question and links to the others from its header.
 | `Infra/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
 | `Applications/databases.json` | CloudNativePG clusters: size, connections, throughput, cache, long transactions, WAL. |
 | `Applications/logs.json` | Pod log volume, noisy pods, error lines, and a searchable log view (Loki). |
+| `Infra/talos-system.json` | What is the OS layer doing? Talos service logs (kubelet, etcd, containerd, machined) and kernel messages per node: volume, errors, disk errors and hung tasks, etcd warnings, and searchable logs. |
 | `Infra/prometheus-health.json` | Is the monitoring working? Alert delivery, alert history, Prometheus health and retention, Loki/Alloy. |
 
 ### Other dashboards
@@ -95,7 +97,7 @@ for ConfigMap-based dashboard provisioning.
 
 ### Generated dashboards
 
-The nine generated dashboards are written by `.scripts/build-dashboards.mjs`
+The ten generated dashboards are written by `.scripts/build-dashboards.mjs`
 (helpers in `.scripts/lib.mjs`). Edit the script, then regenerate:
 
 ```powershell
@@ -116,7 +118,8 @@ Conventions:
 
 Some panels depend on scrape targets added in homelab-ops: Traefik,
 cloudflared, CloudNativePG, Loki and Alloy (Network & Edge, Databases and the
-log panels), and Velero once it is installed.
+log panels), Vector with Talos log shipping (Talos System), and Velero once it
+is installed.
 
 Dashboard changes should be made through pull requests. When updating:
 
