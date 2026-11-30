@@ -609,6 +609,127 @@ const talos = dashboard({
   ],
 });
 
+// --------------------------------------------------------------- Right-sizing
+// Requests and limits next to what each container actually used over the
+// window. Replaces the weekly KRR report: same idea (CPU from a percentile,
+// memory from the peak plus a buffer), always current, and the peaks stay
+// visible next to the suggestion.
+const NS = 'namespace=~"$namespace"';
+const CPU_USE = `node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{${NS},container!=""}`;
+const MEM_USE = `node_namespace_pod_container:container_memory_working_set_bytes{${NS},container!=""}`;
+// Pods seen in the window (not only running ones), so a rollout does not cut
+// the history short. Jobs and CI runners are left out: every run is its own short-lived workload.
+const OWNER_WINDOW = `on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{${NS},workload_type!~"job|CronJob|EphemeralRunner"}[$window]))`;
+const OWNER_NOW = `on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{${NS},workload_type!~"job|CronJob|EphemeralRunner"})`;
+const LIVE = `and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{${NS},workload_type!~"job|CronJob|EphemeralRunner"})`;
+const usage = (fn, metric) => `max by (namespace, workload, container) (${fn}(${metric}[$window]) * ${OWNER_WINDOW}) ${LIVE}`;
+const p95 = (metric) => `max by (namespace, workload, container) (quantile_over_time(0.95, ${metric}[$window]) * ${OWNER_WINDOW}) ${LIVE}`;
+const spec = (kind, resource) => `max by (namespace, workload, container) (kube_pod_container_resource_${kind}{${NS},resource="${resource}"} * ${OWNER_NOW})`;
+const CPU_P95 = p95(CPU_USE);
+const CPU_PEAK = usage('max_over_time', CPU_USE);
+const MEM_P95 = p95(MEM_USE);
+const MEM_PEAK = usage('max_over_time', MEM_USE);
+const CPU_REQ = spec('requests', 'cpu');
+const MEM_REQ = spec('requests', 'memory');
+const MEM_LIM = spec('limits', 'memory');
+// Same floors as the old KRR settings (--cpu-min 10 --mem-min 100,
+// --memory_buffer_percentage 15).
+const CPU_SUGGEST = `clamp_min(${CPU_P95}, 0.01)`;
+const MEM_SUGGEST = `clamp_min(${MEM_PEAK} * 1.15, 100 * 2^20)`;
+const RUNNING_NO_MEM_REQ = 'count(max by (namespace, pod, container) (node_namespace_pod_container:container_memory_working_set_bytes{container!=""}) unless on (namespace, pod, container) kube_pod_container_resource_requests{resource="memory"}) or vector(0)';
+const CORES = { unit: 'none', decimals: 2 };
+const WINDOW_VAR = {
+  name: 'window', label: 'History', type: 'custom', query: '7d,14d,30d',
+  current: { text: '14d', value: '14d' },
+  options: ['7d', '14d', '30d'].map((v) => ({ text: v, value: v, selected: v === '14d' })),
+};
+const NS_VAR = variable('namespace', 'Namespace', 'label_values(kube_pod_info, namespace)');
+const WL_COLS = { namespace: 'Namespace', workload: 'Workload', container: 'Container' };
+const PEAK_T = STEPS([['green', null], ['orange', 0.75], ['red', 0.9]]);
+const RESERVED_T = STEPS([['green', null], ['orange', 0.8], ['red', 0.95]]);
+
+const rightSizing = dashboard({
+  uid: 'right-sizing',
+  title: 'Homelab / Right-sizing',
+  description: 'Are requests and limits set sensibly? Reserved vs used per node, containers near their memory limit or with nothing set, and a suggested request and limit for every workload from its usage history.',
+  tags: ['applications', 'capacity'],
+  time: 'now-1h',
+  vars: [NS_VAR, WINDOW_VAR],
+  panels: [
+    row('Cluster'),
+    stat('CPU reserved', [q('sum(kube_pod_container_resource_requests{resource="cpu"}) / sum(kube_node_status_allocatable{resource="cpu"})')], { w: 4, unit: 'percentunit', decimals: 0, thresholds: RESERVED_T, desc: 'Sum of CPU requests as a share of what the nodes can schedule. New pods stop scheduling near 100%, however idle the nodes are.' }),
+    stat('CPU used', [q('sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{container!=""}) / sum(kube_node_status_allocatable{resource="cpu"})')], { w: 4, unit: 'percentunit', decimals: 0, thresholds: T.blue, desc: 'CPU actually in use right now, as a share of schedulable CPU.' }),
+    stat('Memory reserved', [q('sum(kube_pod_container_resource_requests{resource="memory"}) / sum(kube_node_status_allocatable{resource="memory"})')], { w: 4, unit: 'percentunit', decimals: 0, thresholds: RESERVED_T }),
+    stat('Memory used', [q('sum(node_namespace_pod_container:container_memory_working_set_bytes{container!=""}) / sum(kube_node_status_allocatable{resource="memory"})')], { w: 4, unit: 'percentunit', decimals: 0, thresholds: T.blue }),
+    stat('Containers with no requests', [q(RUNNING_NO_MEM_REQ)], { w: 4, thresholds: T.zeroGoodWarn, desc: 'Running containers with no memory request. They schedule anywhere and are the first to be evicted when a node runs short.' }),
+    stat('Near memory limit', [q('count(max by (namespace, pod, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{container!=""}[1d])) / on (namespace, pod, container) max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"}) > 0.9) or vector(0)')], { w: 4, thresholds: T.zeroGood, desc: 'Containers whose memory peaked above 90% of their limit in the last day. Next stop is an OOM kill.' }),
+    table('Nodes: reserved vs used', [
+      q('sum by (node) (kube_pod_container_resource_requests{resource="cpu"}) / sum by (node) (kube_node_status_allocatable{resource="cpu"})'),
+      q('sum by (node) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{container!=""}) / sum by (node) (kube_node_status_allocatable{resource="cpu"})'),
+      q('sum by (node) (kube_pod_container_resource_requests{resource="memory"}) / sum by (node) (kube_node_status_allocatable{resource="memory"})'),
+      q('sum by (node) (node_namespace_pod_container:container_memory_working_set_bytes{container!=""}) / sum by (node) (kube_node_status_allocatable{resource="memory"})'),
+      q('sum by (node) (kube_node_status_allocatable{resource="cpu"})'),
+      q('sum by (node) (kube_node_status_allocatable{resource="memory"})'),
+    ], {
+      h: 6,
+      transformations: mergeTransforms({ node: 'Node', 'Value #A': 'CPU reserved', 'Value #B': 'CPU used', 'Value #C': 'Memory reserved', 'Value #D': 'Memory used', 'Value #E': 'CPU (cores)', 'Value #F': 'Memory' }),
+      overrides: [
+        ...['CPU reserved', 'CPU used', 'Memory reserved', 'Memory used'].map((c) => colOverride(c, { unit: 'percentunit', decimals: 0, min: 0, max: 1, thresholds: RESERVED_T, 'custom.cellOptions': { type: 'gauge', mode: 'basic', valueDisplayMode: 'text' } })),
+        colOverride('Memory', { unit: 'bytes' }),
+      ],
+      desc: 'Reserved is what requests claim; used is actual. Reserved far above used means requests could come down; used above reserved means pods lean on spare capacity they are not guaranteed.',
+    }),
+    row('Needs attention'),
+    table('Memory peak close to the limit', [
+      q(`(${MEM_PEAK}) / (${MEM_LIM}) > 0.75`), q(MEM_LIM), q(MEM_PEAK), q(MEM_SUGGEST),
+    ], {
+      w: 12, h: 9,
+      transformations: [
+        ...mergeTransforms({ ...WL_COLS, 'Value #A': 'Peak vs limit', 'Value #B': 'Limit', 'Value #C': 'Peak', 'Value #D': 'Suggested limit' }),
+        { id: 'filterByValue', options: { type: 'include', match: 'any', filters: [{ fieldName: 'Peak vs limit', config: { id: 'greater', options: { value: 0 } } }] } },
+      ],
+      overrides: [colOverride('Peak vs limit', { unit: 'percentunit', decimals: 0, thresholds: PEAK_T, 'custom.cellOptions': colorCell }), ...['Limit', 'Peak', 'Suggested limit'].map((c) => colOverride(c, { unit: 'bytes' }))],
+      sortBy: [{ displayName: 'Peak vs limit', desc: true }],
+      desc: 'Peak memory in the window above 75% of the limit. Raise the limit to at least the suggestion (peak + 15%).',
+    }),
+    table('No requests set', [
+      q(`(${CPU_P95}) unless on (namespace, workload, container) (${CPU_REQ})`),
+      q(`(${MEM_P95}) unless on (namespace, workload, container) (${MEM_REQ})`),
+      q(`(${CPU_SUGGEST}) unless on (namespace, workload, container) (${CPU_REQ})`),
+      q(`(${MEM_SUGGEST}) unless on (namespace, workload, container) (${MEM_REQ})`),
+    ], {
+      w: 12, h: 9,
+      transformations: mergeTransforms({ ...WL_COLS, 'Value #A': 'CPU p95', 'Value #B': 'Memory p95', 'Value #C': 'Suggested CPU', 'Value #D': 'Suggested memory' }),
+      overrides: [...['CPU p95', 'Suggested CPU'].map((c) => colOverride(c, CORES)), ...['Memory p95', 'Suggested memory'].map((c) => colOverride(c, { unit: 'bytes' }))],
+      sortBy: [{ displayName: 'Memory p95', desc: true }],
+      desc: 'Workloads with no CPU or memory request. Start from the suggestion; the biggest ones matter most.',
+    }),
+    bargauge('Memory reserved but unused', [q(`topk(10, (${MEM_REQ}) - on (namespace, workload, container) (${MEM_PEAK}) > 0)`, '{{namespace}}/{{workload}} {{container}}')], { w: 12, h: 9, unit: 'bytes', thresholds: T.blue, desc: 'Request minus the peak in the window: memory held back from other pods that this one never used.' }),
+    bargauge('CPU reserved but unused', [q(`topk(10, (${CPU_REQ}) - on (namespace, workload, container) (${CPU_P95}) > 0)`, '{{namespace}}/{{workload}} {{container}}')], { w: 12, h: 9, ...CORES, thresholds: T.blue, desc: 'Request minus the 95th percentile of usage in the window, in cores.' }),
+    row('All workloads'),
+    table('Requests, usage and suggestions', [
+      q(CPU_REQ), q(CPU_P95), q(CPU_PEAK), q(CPU_SUGGEST),
+      q(MEM_REQ), q(MEM_LIM), q(MEM_P95), q(MEM_PEAK), q(MEM_SUGGEST),
+      q(`(${MEM_PEAK}) / (${MEM_LIM})`),
+    ], {
+      h: 18,
+      transformations: mergeTransforms(
+        { ...WL_COLS, 'Value #A': 'CPU request', 'Value #B': 'CPU p95', 'Value #C': 'CPU peak', 'Value #D': 'Suggested CPU', 'Value #E': 'Mem request', 'Value #F': 'Mem limit', 'Value #G': 'Mem p95', 'Value #H': 'Mem peak', 'Value #I': 'Suggested mem', 'Value #J': 'Peak vs limit' },
+        { order: { namespace: 0, workload: 1, container: 2, 'Value #A': 3, 'Value #B': 4, 'Value #C': 5, 'Value #D': 6, 'Value #E': 7, 'Value #F': 8, 'Value #G': 9, 'Value #H': 10, 'Value #I': 11, 'Value #J': 12 } },
+      ),
+      custom: { filterable: true },
+      overrides: [
+        ...['CPU request', 'CPU p95', 'CPU peak', 'Suggested CPU'].map((c) => colOverride(c, CORES)),
+        ...['Mem request', 'Mem limit', 'Mem p95', 'Mem peak', 'Suggested mem'].map((c) => colOverride(c, { unit: 'bytes' })),
+        ...['Suggested CPU', 'Suggested mem'].map((c) => colOverride(c, { 'custom.cellOptions': colorText, color: { mode: 'fixed', fixedColor: 'blue' } })),
+        colOverride('Peak vs limit', { unit: 'percentunit', decimals: 0, thresholds: PEAK_T, 'custom.cellOptions': colorText }),
+      ],
+      sortBy: [{ displayName: 'Mem peak', desc: true }],
+      desc: 'Every workload with its current requests and limits next to its usage over the History window. Suggested CPU is the 95th percentile (at least 10m); suggested memory is the peak plus 15% (at least 100Mi), to use as both request and limit. Blank means not set. Only as good as the history: a monthly spike older than the window is invisible.',
+    }),
+  ],
+});
+
 for (const [path, dash] of [
   ['homelab-overview.json', overview],
   ['Hardware/talos-system.json', talos],
@@ -620,6 +741,7 @@ for (const [path, dash] of [
   ['Storage/databases.json', databases],
   ['Applications/applications.json', applications],
   ['Applications/logs.json', logsDash],
+  ['Applications/right-sizing.json', rightSizing],
 ]) {
   writeFileSync(join(ROOT, path), JSON.stringify(dash, null, 2) + '\n');
   console.log(`wrote ${path} (${dash.panels.filter((p) => p.type !== 'row').length} panels)`);

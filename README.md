@@ -41,6 +41,7 @@ place to start.
 |-- Applications/
 |   |-- applications.json         (generated)
 |   |-- logs.json                 (generated)
+|   |-- right-sizing.json         (generated)
 |   |-- argocd.json
 |   `-- qbittorrent.json
 |-- Monitoring/
@@ -72,6 +73,7 @@ Each answers one question and links to the others from its header.
 | `Network/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
 | `Applications/applications.json` | Are my apps up, fast and stable? Uptime Kuma status, uptime and response time per service, services with downtime, Traefik requests/errors/latency per app, pods with problems, restarts, memory headroom, CPU throttling. |
 | `Applications/logs.json` | Pod log volume, noisy pods, error lines, and a searchable log view (Loki). |
+| `Applications/right-sizing.json` | Are requests and limits set sensibly? CPU and memory reserved vs used per node, containers near their memory limit or with no requests, and a suggested request and limit per workload from 7, 14 or 30 days of usage (replaces the weekly KRR report). |
 | `Monitoring/prometheus-health.json` | Is the monitoring working? Alert delivery, alert history, Prometheus health and retention, Loki/Alloy. |
 
 ### Other dashboards
