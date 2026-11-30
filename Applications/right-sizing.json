@@ -1,0 +1,1937 @@
+{
+  "id": null,
+  "uid": "right-sizing",
+  "title": "Homelab / Right-sizing",
+  "description": "Are requests and limits set sensibly? Reserved vs used per node, containers near their memory limit or with nothing set, and a suggested request and limit for every workload from its usage history.",
+  "tags": [
+    "homelab",
+    "applications",
+    "capacity"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "links": [
+    {
+      "title": "Overview",
+      "url": "/d/homelab-overview",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Applications",
+      "url": "/d/applications",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Hardware",
+      "url": "/d/hardware-thermals",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "SSD Health",
+      "url": "/d/ssd-health",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Storage & Backups",
+      "url": "/d/storage-backups",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Network & Edge",
+      "url": "/d/network-edge",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Databases",
+      "url": "/d/databases",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Logs",
+      "url": "/d/logs",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Talos System",
+      "url": "/d/talos-system",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "Monitoring Stack",
+      "url": "/d/prometheus-health",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(kube_pod_info, namespace)",
+        "definition": "label_values(kube_pod_info, namespace)",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "window",
+        "label": "History",
+        "type": "custom",
+        "query": "7d,14d,30d",
+        "current": {
+          "text": "14d",
+          "value": "14d"
+        },
+        "options": [
+          {
+            "text": "7d",
+            "value": "7d",
+            "selected": false
+          },
+          {
+            "text": "14d",
+            "value": "14d",
+            "selected": true
+          },
+          {
+            "text": "30d",
+            "value": "30d",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Cluster",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "CPU reserved",
+      "description": "Sum of CPU requests as a share of what the nodes can schedule. New pods stop scheduling near 100%, however idle the nodes are.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\"}) / sum(kube_node_status_allocatable{resource=\"cpu\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "CPU used",
+      "description": "CPU actually in use right now, as a share of schedulable CPU.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{container!=\"\"}) / sum(kube_node_status_allocatable{resource=\"cpu\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Memory reserved",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\"}) / sum(kube_node_status_allocatable{resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Memory used",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(node_namespace_pod_container:container_memory_working_set_bytes{container!=\"\"}) / sum(kube_node_status_allocatable{resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 5
+    },
+    {
+      "type": "stat",
+      "title": "Containers with no requests",
+      "description": "Running containers with no memory request. They schedule anywhere and are the first to be evicted when a node runs short.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(max by (namespace, pod, container) (node_namespace_pod_container:container_memory_working_set_bytes{container!=\"\"}) unless on (namespace, pod, container) kube_pod_container_resource_requests{resource=\"memory\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 6
+    },
+    {
+      "type": "stat",
+      "title": "Near memory limit",
+      "description": "Containers whose memory peaked above 90% of their limit in the last day. Next stop is an OOM kill.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(max by (namespace, pod, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{container!=\"\"}[1d])) / on (namespace, pod, container) max by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\"}) > 0.9) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto"
+      },
+      "links": [],
+      "id": 7
+    },
+    {
+      "type": "table",
+      "title": "Nodes: reserved vs used",
+      "description": "Reserved is what requests claim; used is actual. Reserved far above used means requests could come down; used above reserved means pods lean on spare capacity they are not guaranteed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"cpu\"}) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (node) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{container!=\"\"}) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"memory\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "expr": "sum by (node) (node_namespace_pod_container:container_memory_working_set_bytes{container!=\"\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "E",
+          "expr": "sum by (node) (kube_node_status_allocatable{resource=\"cpu\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "F",
+          "expr": "sum by (node) (kube_node_status_allocatable{resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": " ",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU reserved"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory reserved"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.95
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "node": "Node",
+              "Value #A": "CPU reserved",
+              "Value #B": "CPU used",
+              "Value #C": "Memory reserved",
+              "Value #D": "Memory used",
+              "Value #E": "CPU (cores)",
+              "Value #F": "Memory"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "links": [],
+      "id": 8
+    },
+    {
+      "type": "row",
+      "title": "Needs attention",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 1
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "Memory peak close to the limit",
+      "description": "Peak memory in the window above 75% of the limit. Raise the limit to at least the suggestion (peak + 15%).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})) / (max by (namespace, workload, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))) > 0.75",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (namespace, workload, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "expr": "clamp_min(max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}) * 1.15, 100 * 2^20)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": " ",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak vs limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.75
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "workload": "Workload",
+              "container": "Container",
+              "Value #A": "Peak vs limit",
+              "Value #B": "Limit",
+              "Value #C": "Peak",
+              "Value #D": "Suggested limit"
+            }
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "Peak vs limit",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Peak vs limit",
+            "desc": true
+          }
+        ]
+      },
+      "links": [],
+      "id": 10
+    },
+    {
+      "type": "table",
+      "title": "No requests set",
+      "description": "Workloads with no CPU or memory request. Start from the suggestion; the biggest ones matter most.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})) unless on (namespace, workload, container) (max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"cpu\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "(max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})) unless on (namespace, workload, container) (max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "(clamp_min(max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}), 0.01)) unless on (namespace, workload, container) (max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"cpu\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "expr": "(clamp_min(max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}) * 1.15, 100 * 2^20)) unless on (namespace, workload, container) (max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": " ",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "workload": "Workload",
+              "container": "Container",
+              "Value #A": "CPU p95",
+              "Value #B": "Memory p95",
+              "Value #C": "Suggested CPU",
+              "Value #D": "Suggested memory"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Memory p95",
+            "desc": true
+          }
+        ]
+      },
+      "links": [],
+      "id": 11
+    },
+    {
+      "type": "bargauge",
+      "title": "Memory reserved but unused",
+      "description": "Request minus the peak in the window: memory held back from other pods that this one never used.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, (max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))) - on (namespace, workload, container) (max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})) > 0)",
+          "legendFormat": "{{namespace}}/{{workload}} {{container}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "links": [],
+      "id": 12
+    },
+    {
+      "type": "bargauge",
+      "title": "CPU reserved but unused",
+      "description": "Request minus the 95th percentile of usage in the window, in cores.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, (max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"cpu\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))) - on (namespace, workload, container) (max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})) > 0)",
+          "legendFormat": "{{namespace}}/{{workload}} {{container}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "links": [],
+      "id": 13
+    },
+    {
+      "type": "row",
+      "title": "All workloads",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      },
+      "id": 14
+    },
+    {
+      "type": "table",
+      "title": "Requests, usage and suggestions",
+      "description": "Every workload with its current requests and limits next to its usage over the History window. Suggested CPU is the 95th percentile (at least 10m); suggested memory is the peak plus 15% (at least 100Mi), to use as both request and limit. Blank means not set. Only as good as the history: a monthly spike older than the window is invisible.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"cpu\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "expr": "clamp_min(max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}), 0.01)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "E",
+          "expr": "max by (namespace, workload, container) (kube_pod_container_resource_requests{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "F",
+          "expr": "max by (namespace, workload, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "G",
+          "expr": "max by (namespace, workload, container) (quantile_over_time(0.95, node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "H",
+          "expr": "max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "I",
+          "expr": "clamp_min(max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}) * 1.15, 100 * 2^20)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "J",
+          "expr": "(max by (namespace, workload, container) (max_over_time(node_namespace_pod_container:container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\"}[$window]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"}[$window]))) and on (namespace, workload) max by (namespace, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})) / (max by (namespace, workload, container) (kube_pod_container_resource_limits{namespace=~\"$namespace\",resource=\"memory\"} * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel{namespace=~\"$namespace\",workload_type!~\"job|CronJob|EphemeralRunner\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": " ",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU peak"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem peak"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested mem"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested CPU"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suggested mem"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak vs limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.75
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "workload": "Workload",
+              "container": "Container",
+              "Value #A": "CPU request",
+              "Value #B": "CPU p95",
+              "Value #C": "CPU peak",
+              "Value #D": "Suggested CPU",
+              "Value #E": "Mem request",
+              "Value #F": "Mem limit",
+              "Value #G": "Mem p95",
+              "Value #H": "Mem peak",
+              "Value #I": "Suggested mem",
+              "Value #J": "Peak vs limit"
+            },
+            "indexByName": {
+              "namespace": 0,
+              "workload": 1,
+              "container": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7,
+              "Value #F": 8,
+              "Value #G": 9,
+              "Value #H": 10,
+              "Value #I": 11,
+              "Value #J": 12
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": [
+          {
+            "displayName": "Mem peak",
+            "desc": true
+          }
+        ]
+      },
+      "links": [],
+      "id": 15
+    }
+  ]
+}

@@ -196,6 +196,7 @@ const DATASOURCE_VAR = {
 export const LINKS = [
   ['Overview', 'homelab-overview'],
   ['Applications', 'applications'],
+  ['Right-sizing', 'right-sizing'],
   ['Hardware', 'hardware-thermals'],
   ['SSD Health', 'ssd-health'],
   ['Storage & Backups', 'storage-backups'],

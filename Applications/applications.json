@@ -28,6 +28,14 @@
       "keepTime": true
     },
     {
+      "title": "Right-sizing",
+      "url": "/d/right-sizing",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
       "title": "Hardware",
       "url": "/d/hardware-thermals",
       "type": "link",
