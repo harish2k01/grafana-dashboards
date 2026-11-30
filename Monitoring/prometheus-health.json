@@ -818,7 +818,7 @@
     {
       "type": "stat",
       "title": "Days of data kept",
-      "description": "Retention is 30 days or 15 GiB, whichever is reached first.",
+      "description": "Retention is 30 days or 20 GiB, whichever is reached first.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

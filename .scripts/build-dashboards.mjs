@@ -511,7 +511,7 @@ const monitoring = dashboard({
     stat('Targets down', [q('count(up == 0) or vector(0)')], { w: 4, thresholds: T.zeroGoodWarn }),
     stat('Active series', [q('max(prometheus_tsdb_head_series)')], { w: 4, thresholds: T.text }),
     stat('Memory vs limit', [q(`max(container_memory_working_set_bytes{${PROM_POD}}) / max(kube_pod_container_resource_limits{${PROM_POD},resource="memory"})`)], { w: 4, unit: 'percentunit', thresholds: STEPS([['green', null], ['orange', 0.75], ['red', 0.9]]) }),
-    stat('Days of data kept', [q('(time() - max(prometheus_tsdb_lowest_timestamp_seconds)) / 86400')], { w: 4, decimals: 1, thresholds: STEPS([['red', null], ['orange', 14], ['green', 25]]), desc: 'Retention is 30 days or 15 GiB, whichever is reached first.' }),
+    stat('Days of data kept', [q('(time() - max(prometheus_tsdb_lowest_timestamp_seconds)) / 86400')], { w: 4, decimals: 1, thresholds: STEPS([['red', null], ['orange', 14], ['green', 25]]), desc: 'Retention is 30 days or 20 GiB, whichever is reached first.' }),
     stat('Rule failures (24h)', [q('sum(increase(prometheus_rule_evaluation_failures_total[24h])) or vector(0)')], { w: 4, thresholds: T.zeroGood, decimals: 0 }),
     stat('Config reload', [q('min(prometheus_config_last_reload_successful)')], { w: 4, mappings: [{ type: 'value', options: { 0: { text: 'FAILED', color: 'red' }, 1: { text: 'OK', color: 'green' } } }], colorMode: 'background' }),
     bargauge('Series by job', [q('sort_desc(sum by (job) (scrape_samples_post_metric_relabeling))', '{{job}}')], { w: 12, h: 10, thresholds: T.blue }),
