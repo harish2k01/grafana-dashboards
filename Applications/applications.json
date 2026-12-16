@@ -2,7 +2,7 @@
   "id": null,
   "uid": "applications",
   "title": "Homelab / Applications",
-  "description": "Are my apps up, fast and stable: service checks, per-app traffic and errors, restarts, OOM kills and memory headroom.",
+  "description": "Are my apps up, fast and stable: service checks, per-app traffic and errors, restarts, OOM kills, memory headroom, CPU throttling and pressure stalls.",
   "tags": [
     "homelab",
     "applications"
@@ -1342,7 +1342,7 @@
       "gridPos": {
         "x": 0,
         "y": 36,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -1417,9 +1417,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 36,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -1484,6 +1484,83 @@
       },
       "links": [],
       "id": 19
+    },
+    {
+      "type": "bargauge",
+      "title": "Under pressure, top 10",
+      "description": "Share of time at least one of the container’s tasks was waiting for CPU, memory or disk I/O (Linux pressure stall information). Unlike throttling, this also shows contention when no limit is set: a busy node, memory reclaim or a slow disk.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, label_replace(sum by (namespace, pod, container) (rate(container_pressure_cpu_waiting_seconds_total{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"}[5m])), \"resource\", \"CPU\", \"\", \"\") or label_replace(sum by (namespace, pod, container) (rate(container_pressure_memory_waiting_seconds_total{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"}[5m])), \"resource\", \"memory\", \"\", \"\") or label_replace(sum by (namespace, pod, container) (rate(container_pressure_io_waiting_seconds_total{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"}[5m])), \"resource\", \"disk I/O\", \"\", \"\")) > 0.01",
+          "legendFormat": "{{namespace}}/{{pod}} {{container}} · {{resource}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "noValue": "No pressure",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 0.25
+              }
+            ]
+          },
+          "mappings": [],
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "transformations": [],
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "links": [],
+      "id": 20
     },
     {
       "type": "timeseries",
@@ -1560,7 +1637,7 @@
         }
       },
       "links": [],
-      "id": 20
+      "id": 21
     },
     {
       "type": "timeseries",
@@ -1637,7 +1714,7 @@
         }
       },
       "links": [],
-      "id": 21
+      "id": 22
     }
   ]
 }
