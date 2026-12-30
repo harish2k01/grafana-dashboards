@@ -289,7 +289,7 @@ const storage = dashboard({
     stat('Healthy volumes', [q('count(longhorn_volume_robustness{state="healthy"} == 1) or vector(0)')], { w: 6, thresholds: T.text }),
     stat('Degraded or faulted', [q('count(longhorn_volume_robustness{state=~"degraded|faulted"} == 1) or vector(0)')], { w: 6, thresholds: T.zeroGood, colorMode: 'background' }),
     stat('Storage nodes ready', [q('sum(longhorn_node_status{condition="ready"})', 'ready'), q('count(longhorn_node_status{condition="ready"})', 'of')], { w: 6, textMode: 'value_and_name', thresholds: T.text }),
-    stat('Volumes backed up', [q('count(longhorn_volume_last_backup_at > 0) or vector(0)')], { w: 6, thresholds: T.text, desc: 'Volumes with at least one Longhorn backup. 0 until a backup target is configured.' }),
+    stat('Volumes backed up', [q('count(longhorn_volume_last_backup_at > 0) or vector(0)')], { w: 6, thresholds: T.text, desc: 'Volumes with at least one Longhorn backup on the NAS. Database volumes, caches, Prometheus and Loki are left out on purpose.' }),
     bargauge('Disk used per node', [q('100 * longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes', '{{node}}')], { unit: 'percent', min: 0, max: 100, thresholds: T.pct, w: 8, h: 6 }),
     bargauge('Days until disk full', [q(daysUntilFull('longhorn_disk_usage_bytes', 'longhorn_disk_capacity_bytes', 'node'), '{{node}}')], { unit: 'd', w: 8, h: 6, decimals: 0, thresholds: STEPS([['red', null], ['orange', 30], ['green', 90]]), noValue: 'No disk fills within a year', desc: 'At the last 7 days’ growth rate.' }),
     ts('Disk used per node', [q('longhorn_disk_usage_bytes', '{{node}}'), q('longhorn_disk_capacity_bytes', '{{node}} capacity')], { unit: 'bytes', w: 8, h: 6, legend: 'list', calcs: [], overrides: [{ matcher: { id: 'byRegexp', options: '.*capacity' }, properties: [{ id: 'custom.lineStyle', value: { fill: 'dash', dash: [10, 10] } }, { id: 'custom.fillOpacity', value: 0 }] }] }),
@@ -297,14 +297,14 @@ const storage = dashboard({
       q('max by (pvc_namespace, pvc, node) (longhorn_volume_capacity_bytes)'),
       q('max by (pvc_namespace, pvc, node) (longhorn_volume_actual_size_bytes)'),
       q('max by (pvc_namespace, pvc, node, state) (longhorn_volume_robustness == 1)'),
-      q('max by (pvc_namespace, pvc, node) (time() - longhorn_volume_last_backup_at > 0)'),
+      q('max by (pvc_namespace, pvc, node) (time() - (longhorn_volume_last_backup_at > 0))'),
     ], {
       h: 9,
       transformations: mergeTransforms({ pvc_namespace: 'Namespace', pvc: 'PVC', node: 'Attached to', state: 'Health', 'Value #A': 'Size', 'Value #B': 'On disk', 'Value #D': 'Last backup' }, { hide: ['Value #C'] }),
       overrides: [
         colOverride('Size', { unit: 'bytes' }), colOverride('On disk', { unit: 'bytes' }),
         colOverride('Health', { 'custom.cellOptions': colorText, mappings: [{ type: 'value', options: { healthy: { color: 'green', index: 0 }, degraded: { color: 'orange', index: 1 }, faulted: { color: 'red', index: 2 } } }] }),
-        colOverride('Last backup', { unit: 'dtdurations', noValue: 'never' }),
+        colOverride('Last backup', { unit: 'dtdurations', noValue: 'never', thresholds: STEPS([['green', null], ['red', 26 * 3600]]), 'custom.cellOptions': colorText }),
       ],
       sortBy: [{ displayName: 'Health', desc: true }],
     }),
@@ -331,7 +331,9 @@ const storage = dashboard({
         colOverride('Suspended', { mappings: [{ type: 'value', options: { 0: { text: 'no' }, 1: { text: 'yes', color: 'orange' } } }] }),
       ],
     }),
-    stat('Last Velero backup', [q('time() - velero_backup_last_successful_timestamp{schedule!=""}', '{{schedule}}')], { unit: 'dtdurations', w: 8, h: 7, textMode: 'value_and_name', noValue: 'Velero not installed', thresholds: STEPS([['green', null], ['red', 26 * 3600]]) }),
+    stat('Oldest last backup', [q('max(time() - (longhorn_volume_last_backup_at > 0))')], { unit: 'dtdurations', w: 4, h: 7, noValue: 'No backups yet', thresholds: STEPS([['green', null], ['red', 26 * 3600]]), desc: 'Time since the last Longhorn backup of the volume that has waited longest. Red after 26 hours.' }),
+    stat('Backup folder on the NAS', [q('max(longhorn_backup_target_status{condition="available"})')], { w: 4, h: 7, thresholds: STEPS([['red', null], ['green', 1]]), mappings: [{ type: 'value', options: { 0: { text: 'Unreachable' }, 1: { text: 'Available' } } }], noValue: 'Unreachable' }),
+    bargauge('Volume backup size, top 15', [q('topk(15, max by (volume) (longhorn_backup_actual_size_bytes) * on (volume) group_left (pvc_namespace, pvc) max by (volume, pvc_namespace, pvc) (longhorn_volume_capacity_bytes{pvc!=""} > bool 0))', '{{pvc_namespace}}/{{pvc}}')], { unit: 'bytes', w: 24, h: 10, thresholds: T.text, noValue: 'No backups yet', desc: 'Largest backup of each volume. Unchanged blocks are stored once, so the space used on the NAS is less than the sum of all backups.' }),
   ],
 });
 
