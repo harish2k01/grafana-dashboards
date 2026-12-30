@@ -68,7 +68,7 @@ Each answers one question and links to the others from its header.
 | `Hardware/hardware-thermals.json` | Are the machines healthy? Temperatures against each sensor's limits, SSD temperature, throttling, mains power and battery, unclean power losses, link speed, throughput, link drops, pressure stalls, the Raspberry Pi. |
 | `Hardware/ssd-health.json` | Are the disks wearing out or erroring? Endurance, writes per day, temperature, error counters, SATA attributes, SATA and NVMe self-test logs. |
 | `Hardware/talos-system.json` | What is the OS layer doing? Talos service logs (kubelet, etcd, containerd, machined) and kernel messages per node: volume, errors, disk errors and hung tasks, etcd warnings, and searchable logs. |
-| `Storage/storage-backups.json` | Is storage healthy and backed up? Longhorn volumes and disks, days until full, PVC space and growth, who is writing, NFS to TrueNAS, CronJob success, Velero. |
+| `Storage/storage-backups.json` | Is storage healthy and backed up? Longhorn volumes and disks, days until full, PVC space and growth, who is writing, NFS to TrueNAS, CronJob success, volume backups to the NAS. |
 | `Storage/databases.json` | CloudNativePG clusters: size, connections, throughput, cache, long transactions, WAL. |
 | `Network/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
 | `Applications/applications.json` | Are my apps up, fast and stable? Uptime Kuma status, uptime and response time per service, services with downtime, Traefik requests/errors/latency per app, pods with problems, restarts, memory headroom, CPU throttling, and containers under CPU, memory or disk pressure. |
@@ -130,8 +130,7 @@ Conventions:
 
 Some panels depend on scrape targets added in homelab-ops: Traefik,
 cloudflared, CloudNativePG, Loki and Alloy (Network & Edge, Databases and the
-log panels), Vector with Talos log shipping (Talos System), and Velero once it
-is installed.
+log panels), and Vector with Talos log shipping (Talos System).
 
 Dashboard changes should be made through pull requests. When updating:
 
