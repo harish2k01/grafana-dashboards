@@ -324,7 +324,7 @@ const storage = dashboard({
     stat('Backed up in the last 26 hours', [q(`count(${LAST_BACKUP_AGE} < 26 * 3600) or vector(0)`, 'volumes'), q(`count(${BACKUP_CLAIMS}) or vector(0)`, 'chosen')], { w: 6, textMode: 'value_and_name', thresholds: T.text, desc: 'Only volumes whose claims have the backup labels are backed up. The labels are set in each app’s values file.' }),
     stat('Oldest last backup', [q(`max(${LAST_BACKUP_AGE})`)], { unit: 'dtdurations', w: 6, noValue: 'No backups yet', thresholds: STEPS([['green', null], ['red', 26 * 3600]]), desc: 'Time since the last backup of the chosen volume that has waited longest. Red after 26 hours.' }),
     stat('Failed backups', [q('count(longhorn_backup_state == 4) or vector(0)')], { w: 6, thresholds: T.zeroGood, colorMode: 'background', desc: 'Backups that Longhorn still lists with an error.' }),
-    stat('Backup folder on the NAS', [q('max(longhorn_backup_target_status{condition="available"})')], { w: 6, thresholds: STEPS([['red', null], ['green', 1]]), mappings: [{ type: 'value', options: { 0: { text: 'Unreachable' }, 1: { text: 'Available' } } }], noValue: 'Unreachable' }),
+    stat('Backup folder on the NAS', [q('1 - max(longhorn_backup_target_status{condition="unavailable"})')], { w: 6, thresholds: STEPS([['red', null], ['green', 1]]), mappings: [{ type: 'value', options: { 0: { text: 'Unreachable' }, 1: { text: 'Available' } } }], noValue: 'Unreachable' }),
     table('Backups per volume', [
       q(BACKUP_CLAIMS),
       q(LAST_BACKUP_AGE),

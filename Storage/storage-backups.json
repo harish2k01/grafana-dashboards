@@ -1614,7 +1614,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(longhorn_backup_target_status{condition=\"available\"})",
+          "expr": "1 - max(longhorn_backup_target_status{condition=\"unavailable\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
