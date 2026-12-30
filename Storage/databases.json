@@ -331,6 +331,12 @@
             },
             "properties": [
               {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
                 "id": "unit",
                 "value": "percentunit"
               },
@@ -368,6 +374,12 @@
               "options": "XID age"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
               {
                 "id": "thresholds",
                 "value": {

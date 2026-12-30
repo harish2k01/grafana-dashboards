@@ -669,6 +669,12 @@
             },
             "properties": [
               {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
                 "id": "unit",
                 "value": "celsius"
               },

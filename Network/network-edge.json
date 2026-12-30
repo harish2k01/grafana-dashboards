@@ -1299,6 +1299,12 @@
             },
             "properties": [
               {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
                 "id": "unit",
                 "value": "dtdurations"
               },
@@ -1456,6 +1462,12 @@
               "options": "Expires in"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
               {
                 "id": "unit",
                 "value": "dtdurations"
