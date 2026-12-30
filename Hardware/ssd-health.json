@@ -340,6 +340,12 @@
             },
             "properties": [
               {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
                 "id": "unit",
                 "value": "percent"
               },
@@ -387,6 +393,12 @@
               "options": "Temp"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
               {
                 "id": "unit",
                 "value": "celsius"
@@ -437,6 +449,12 @@
               "options": "Since last self-test"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
               {
                 "id": "unit",
                 "value": "dtdurations"
@@ -1021,6 +1039,12 @@
               "options": "Normalized"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
               {
                 "id": "thresholds",
                 "value": {

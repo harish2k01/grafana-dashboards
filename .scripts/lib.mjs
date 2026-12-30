@@ -143,9 +143,10 @@ export function mergeTransforms(rename, { hide = [], order } = {}) {
   ];
 }
 
+// Grafana colours a column by its thresholds only when the colour mode says so.
 export const colOverride = (name, props) => ({
   matcher: { id: 'byName', options: name },
-  properties: Object.entries(props).map(([id, value]) => ({ id, value })),
+  properties: Object.entries(props.thresholds ? { color: { mode: 'thresholds' }, ...props } : props).map(([id, value]) => ({ id, value })),
 });
 export const colorCell = { type: 'color-background', mode: 'basic' };
 export const colorText = { type: 'color-text' };

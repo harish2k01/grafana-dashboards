@@ -1763,6 +1763,12 @@
             },
             "properties": [
               {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
                 "id": "unit",
                 "value": "dtdurations"
               },
@@ -2017,6 +2023,12 @@
               "options": "Last success"
             },
             "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
               {
                 "id": "unit",
                 "value": "dtdurations"
