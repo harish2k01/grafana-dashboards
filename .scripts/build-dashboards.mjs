@@ -406,6 +406,50 @@ const network = dashboard({
   ],
 });
 
+// ------------------------------------------------------------ Internet Speed
+// Speedtest Tracker exposes only its latest result, every 3 hours by default.
+// The server, status and pod are labels, so each metric is reduced to one
+// series first. A failed test exports result_id but no measurements, which
+// leaves a gap in the charts.
+const st = (metric, sel = '') => `max(speedtest_tracker_${metric}${sel})`;
+const SPEED_T = STEPS([['red', null], ['green', 80e6]]); // same limit as the alerts in homelab-ops
+const DOWN_UP = [colOverride('Download', { color: { mode: 'fixed', fixedColor: 'blue' } }), colOverride('Upload', { color: { mode: 'fixed', fixedColor: 'purple' } })];
+// Each new result changes the id; the first one in the range is not a change, hence the + 1.
+const testsInRange = (sel = '') => `(changes(${st('result_id', sel)}[$__range:2m]) + 1) or vector(0)`;
+const byServer = (metric) => `avg_over_time((max by (server_name) (speedtest_tracker_${metric}))[$__range:2m])`;
+const internet = dashboard({
+  uid: 'internet-speed',
+  title: 'Homelab / Internet Speed',
+  description: 'Is the internet connection as fast as it should be: Speedtest Tracker results, measured from the cluster and not over Wi-Fi.',
+  tags: ['network'],
+  time: 'now-7d',
+  refresh: '5m',
+  panels: [
+    row('Latest test'),
+    stat('Result', [q(`${st('result_id', '{status="completed"}')} > bool 0 or ${st('result_id', '{status!="completed"}')} * 0`)], { thresholds: T.up, mappings: [{ type: 'value', options: { 0: { text: 'Failed', color: 'red', index: 0 }, 1: { text: 'Completed', color: 'green', index: 1 } } }] }),
+    stat('Download', [q(st('download_bits'))], { unit: 'bps', decimals: 0, thresholds: SPEED_T, desc: 'Red below 80 Mbit/s.' }),
+    stat('Upload', [q(st('upload_bits'))], { unit: 'bps', decimals: 0, thresholds: SPEED_T, desc: 'Red below 80 Mbit/s.' }),
+    stat('Ping', [q(st('ping_ms'))], { unit: 'ms', decimals: 0, thresholds: T.text }),
+    stat('Packet loss', [q(st('packet_loss_percent'))], { unit: 'percent', decimals: 1, thresholds: STEPS([['green', null], ['orange', 1], ['red', 5]]), noValue: 'Not measured', desc: 'Not every test server reports packet loss.' }),
+    stat('Failed tests in range', [q(testsInRange('{status="failed"}'))], { thresholds: T.zeroGoodWarn }),
+    row('History'),
+    ts('Download and upload', [q(st('download_bits'), 'Download'), q(st('upload_bits'), 'Upload')], { w: 24, h: 10, unit: 'bps', min: 0, stepped: true, fill: 0, calcs: ['lastNotNull', 'min', 'mean', 'max'], thresholds: STEPS([['red', null], ['transparent', 80e6]]), thresholdLines: true, overrides: DOWN_UP, desc: 'Each step is one test. A gap is a failed test. The red area is below the 80 Mbit/s alert limit.' }),
+    ts('Latency', [q(st('ping_ms'), 'Idle'), q(st('download_latency_iqm_ms'), 'While downloading'), q(st('upload_latency_iqm_ms'), 'While uploading')], { unit: 'ms', min: 0, stepped: true, fill: 0, calcs: ['lastNotNull', 'mean', 'max'], desc: 'Latency that climbs far above idle during a transfer makes calls and games lag.' }),
+    ts('Jitter', [q(st('ping_jitter_ms'), 'Idle'), q(st('download_jitter_ms'), 'While downloading'), q(st('upload_jitter_ms'), 'While uploading')], { unit: 'ms', min: 0, stepped: true, fill: 0, calcs: ['lastNotNull', 'mean', 'max'] }),
+    row('Test servers'),
+    table('Average by test server', [q(byServer('download_bits')), q(byServer('upload_bits')), q(byServer('ping_ms'))], {
+      h: 7,
+      transformations: mergeTransforms({ server_name: 'Server', 'Value #A': 'Download', 'Value #B': 'Upload', 'Value #C': 'Ping' }),
+      overrides: [
+        ...['Download', 'Upload'].map((c) => colOverride(c, { unit: 'bps', decimals: 0, thresholds: SPEED_T, 'custom.cellOptions': colorText })),
+        colOverride('Ping', { unit: 'ms', decimals: 0 }),
+      ],
+      sortBy: [{ displayName: 'Download', desc: true }],
+      desc: 'Averages over the selected time range. One slow server points at that server, not at your connection.',
+    }),
+  ],
+});
+
 // ------------------------------------------------------------ Applications
 // Service health from Uptime Kuma, request health from Traefik, and pod
 // health from Kubernetes. Namespace filter applies to the workload panels.
@@ -759,6 +803,7 @@ for (const [path, dash] of [
   ['Hardware/hardware-thermals.json', hardware],
   ['Hardware/ssd-health.json', ssd],
   ['Network/network-edge.json', network],
+  ['Network/internet-speed.json', internet],
   ['Monitoring/prometheus-health.json', monitoring],
   ['Storage/storage-backups.json', storage],
   ['Storage/databases.json', databases],

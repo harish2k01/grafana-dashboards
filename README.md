@@ -37,6 +37,7 @@ place to start.
 |   `-- longhorn-monitoring.json
 |-- Network/
 |   |-- network-edge.json         (generated)
+|   |-- internet-speed.json       (generated)
 |   `-- cert-manager.json
 |-- Applications/
 |   |-- applications.json         (generated)
@@ -71,6 +72,7 @@ Each answers one question and links to the others from its header.
 | `Storage/storage-backups.json` | Is storage healthy and backed up? Longhorn volumes and disks, days until full, PVC space and growth, who is writing, NFS to TrueNAS, CronJob success, volume backups to the NAS. |
 | `Storage/databases.json` | CloudNativePG clusters: size, connections, throughput, cache, long transactions, WAL. |
 | `Network/network-edge.json` | Is the way in working? Traefik totals, the Cloudflare tunnel, CoreDNS, and certificate expiry for cert-manager and Uptime Kuma endpoints. |
+| `Network/internet-speed.json` | Is the internet connection as fast as it should be? Speedtest Tracker download, upload, latency, jitter, failed tests, and averages per test server. |
 | `Applications/applications.json` | Are my apps up, fast and stable? Uptime Kuma status, uptime and response time per service, services with downtime, Traefik requests/errors/latency per app, pods with problems, restarts, memory headroom, CPU throttling, and containers under CPU, memory or disk pressure. |
 | `Applications/logs.json` | Pod log volume, noisy pods, error lines, and a searchable log view (Loki). |
 | `Applications/right-sizing.json` | Are requests and limits set sensibly? CPU and memory reserved vs used per node, containers near their memory limit or with no requests, and a suggested request and limit per workload from 7, 14 or 30 days of usage (replaces the weekly KRR report). |
@@ -109,7 +111,7 @@ for ConfigMap-based dashboard provisioning.
 
 ### Generated dashboards
 
-The ten generated dashboards are written by `.scripts/build-dashboards.mjs`
+The generated dashboards are written by `.scripts/build-dashboards.mjs`
 (helpers in `.scripts/lib.mjs`). Edit the script, then regenerate:
 
 ```powershell
@@ -130,7 +132,8 @@ Conventions:
 
 Some panels depend on scrape targets added in homelab-ops: Traefik,
 cloudflared, CloudNativePG, Loki and Alloy (Network & Edge, Databases and the
-log panels), and Vector with Talos log shipping (Talos System).
+log panels), Speedtest Tracker (Internet Speed), and Vector with Talos log
+shipping (Talos System).
 
 Dashboard changes should be made through pull requests. When updating:
 

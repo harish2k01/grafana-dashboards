@@ -77,6 +77,14 @@
       "keepTime": true
     },
     {
+      "title": "Internet Speed",
+      "url": "/d/internet-speed",
+      "type": "link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
       "title": "Databases",
       "url": "/d/databases",
       "type": "link",
