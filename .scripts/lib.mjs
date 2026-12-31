@@ -202,6 +202,7 @@ export const LINKS = [
   ['SSD Health', 'ssd-health'],
   ['Storage & Backups', 'storage-backups'],
   ['Network & Edge', 'network-edge'],
+  ['Internet Speed', 'internet-speed'],
   ['Databases', 'databases'],
   ['Logs', 'logs'],
   ['Talos System', 'talos-system'],
